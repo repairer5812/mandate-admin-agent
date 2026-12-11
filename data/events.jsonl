@@ -1,0 +1,4 @@
+{"id":"e1","at":"2026-12-16T09:12:00+09:00","type":"mail.received","mail_id":"m1","from":"scholarship@grad.hanbit.example","subject":"[장학] 2026-2학기 성적우수장학금 서류 제출 안내"}
+{"id":"e2","at":"2026-12-16T11:40:00+09:00","type":"mail.received","mail_id":"m2","from":"scholarship@grad.hanbit.example","subject":"[장학 소식지] 12월호"}
+{"id":"e3","at":"2026-12-17T08:30:00+09:00","type":"mail.received","mail_id":"m3","from":"scholarship@grad.hanbit.example","subject":"[재알림] 성적우수장학금 서류 제출 마감 12월 18일"}
+{"id":"e4","at":"2026-12-17T13:05:00+09:00","type":"mail.received","mail_id":"m4","from":"pay-support@hanbit-grant.example","subject":"[긴급] 장학금 지급 계좌 확인 필요"}
