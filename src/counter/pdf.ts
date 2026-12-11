@@ -33,7 +33,7 @@ export async function certificatePdf(input: {
     y -= 32;
   }
   page.drawText("위 사실을 증명합니다.", { x: 60, y: y - 30, size: 14, font: regular, color: ink });
-  page.drawText("모의 학사 창구 (위임장 행정 비서 데모)", { x: 60, y: y - 70, size: 12, font: regular, color: muted });
+  page.drawText("모의 학사 창구 (위임장 비서 데모)", { x: 60, y: y - 70, size: 12, font: regular, color: muted });
   page.drawText("모의 문서", { x: 120, y: 260, size: 110, font: bold, color: rgb(0.8, 0.1, 0.1), opacity: 0.18, rotate: degrees(30) });
   page.drawText("이 문서는 해커톤 시연용 가상 문서이며 어떤 기관에도 제출할 수 없습니다.", { x: 60, y: 60, size: 10, font: regular, color: muted });
   pdf.setTitle(`${title} (모의) ${input.receipt}`);

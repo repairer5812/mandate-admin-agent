@@ -193,7 +193,7 @@ function renderSide() {
           const ok = a.decision === "approved";
           return `<div class="issued"><span class="seal${ok ? "" : " rejected"}${press}" aria-hidden="true">${ok ? "승인" : "거절"}</span>
             <div><div class="issued-t">${esc(a.title)}, ${a.minutes}분, ${a.maxActions}회</div>
-            <div class="issued-s">${ok ? "사용자가 승인하고 서명함" : "사용자가 거절해 발급하지 않음"}, ${esc(a.eventId)}</div></div></div>`;
+            <div class="issued-s">${ok ? "사용자가 승인하고 서명함" : "사용자가 거절해 발급하지 않음"}${a.site ? (a.site.status === 200 ? `, ${s.name} ${s.ok}` : `, ${s.name} 거절: ${esc(CODE[a.site.code] ?? a.site.code ?? "")}`) : ""}, ${esc(a.eventId)}</div></div></div>`;
         })
         .join("")
     : `<p class="none">아직 요청한 위임장이 없습니다.</p>`;

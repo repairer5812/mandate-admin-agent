@@ -23,7 +23,7 @@ export function tracePage(rec: RunRecorder): string {
   const reasons = t.final.reasons.map((r) => `<li><b>${esc(r.kind)}</b> ${esc(r.detail)} <span class="src">${esc(r.source)}</span></li>`).join("");
   const ls = t.langsmith?.url ? `<a href="${esc(t.langsmith.url)}" target="_blank" rel="noopener">LangSmith에서 같은 실행 보기</a>` : t.langsmith ? `LangSmith 실행 ${esc(t.langsmith.run_id)} (프로젝트 ${esc(t.langsmith.project)})` : "LangSmith 연결 없음";
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>추적 ${esc(t.input.event.id)}: 위임장 행정 비서</title><link rel="stylesheet" href="/page.css">
+<title>추적 ${esc(t.input.event.id)}: 위임장 비서</title><link rel="stylesheet" href="/page.css">
 <style>
 body{display:block}.trace{max-width:1040px;margin:0 auto;padding:28px 24px 60px}
 .trace h1{font-size:21px;margin:4px 0 4px}.trace h2{font-size:15px;margin:26px 0 8px}

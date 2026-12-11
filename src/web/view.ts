@@ -73,7 +73,11 @@ export function viewOf(state: UiState, mode: string, audit: (ctx: RunContext) =>
         status,
         steps: (rec?.toolCalls ?? []).map((t) => ({ name: t.name, label: TOOL_LABEL[t.name] ?? t.name, ok: t.ok, code: t.ok ? null : (/^ERROR (\w+)/.exec(t.result)?.[1] ?? "ERROR") })),
         issued: (rec?.counter ?? []).some((x) => x.status === 200),
-        approvals: (rec?.approvals ?? []).map((a) => ({ decision: a.decision, by: a.by, proposalId: a.proposal_id, title: a.terms.title, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions, terms: a.terms })),
+        approvals: (rec?.approvals ?? []).map((a) => {
+          // 이 승인으로 발급한 위임장이 사이트에서 어떻게 됐는지(발급, 주문, 거절 코드)를 함께 보여 준다.
+          const used = rec?.counter.find((x) => x.mandate_id === a.proposal_id.replace(/^P-/, "M-"));
+          return { decision: a.decision, by: a.by, proposalId: a.proposal_id, title: a.terms.title, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions, terms: a.terms, site: used ? { status: used.status, code: used.code } : null };
+        }),
         decision: rec?.decision ?? null,
         files: (rec?.files ?? []).map((f) => basename(f)),
         draftCheck: rec?.draftCheck ? rec.draftCheck.items.map((i) => ({ name: i.name, ok: i.ok })) : null,

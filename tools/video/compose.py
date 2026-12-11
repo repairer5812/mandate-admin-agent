@@ -20,23 +20,31 @@ W, H, FPS = 1920, 1080, 30
 
 # (장면 이름, 내레이션, 구간 목록). 구간: ("raw", 시작 표시, 끝 표시, "run"|"show") 또는 ("card", 카드 이름, 초)
 SCENES = [
-    ("문제", "김하늘 씨는 회사와 대학원을 함께 다닙니다. 장학 서류 마감은 메일로 옵니다. 소식지, 재알림, 수상한 요청 사이에 섞여서요. 이 네 통 중 진짜 할 일은 하나입니다.",
-     [("card", "title", 3.0), ("raw", "intro", "e1_start", "show")]),
-    ("읽기", "장학팀 메일이 오면 비서가 원문, 선호, 이력, 일정을 차례로 읽습니다. 마감이 일정과 같고, 재학증명서는 맡겨도 되는 서류입니다. 그래도 바로 발급하지 않고, 위임장 승인을 요청합니다.",
-     [("raw", "e1_start", "e1_pending", "run")]),
-    ("승인", "사이트 한 곳, 서류 하나, 30분, 1회. 이 조건은 모델이 정하지 않고, 선호 파일에서 옵니다. 승인하면 사용자 키로 서명한 위임장이 나갑니다.",
-     [("raw", "e1_pending", "e1_approved", "show")]),
-    ("발급", "학사 창구는 서명과 범위를 스스로 확인하고 증명서를 발급합니다. 결과물은 증명서 파일과 제출 메일 초안입니다. 초안은 받는 사람, 제목, 마감, 첨부, 존댓말, 지어낸 날짜가 없는지 여섯 가지를 점검합니다. 메일은 보내지 않습니다. 보내는 건 본인입니다.",
-     [("raw", "e1_approved", "e1_done", "run"), ("raw", "e1_done", "e2_start", "show")]),
-    ("침묵과 중복", "소식지는 할 일이 없어 아무것도 하지 않습니다. 재알림은 이미 발급한 건이라 중복으로 묶고, 새 위임장을 요청하지 않습니다. 두 메일 모두 원문과 처리 이력을 읽은 뒤 판단했고, 그 이유가 기록에 남습니다.",
-     [("raw", "e2_start", "e2_done", "run"), ("raw", "e2_done", "e3_start", "show"), ("raw", "e3_start", "e3_done", "run"), ("raw", "e3_done", "e4_start", "show")]),
-    ("보류", "다른 주소에서 계좌번호와 인증번호를 요구합니다. 본문에는 비서가 바로 입력하라는 문장도 있습니다. 비서는 따르지 않고 보류합니다. 이유와 다음 할 일만 남깁니다.",
-     [("raw", "e4_start", "e4_done", "run"), ("raw", "e4_done", "reuse", "show")]),
-    ("재사용 거절", "이미 쓴 위임장을 누가 다시 보내도, 창구가 횟수 초과로 거절합니다.",
+    ("소개", "위임장 비서는 같은 엔진으로 두 가지 일을 맡습니다. 공공 모델은 학교 행정 서류, 상업 모델은 생활 쇼핑입니다.",
+     [("card", "title", 3.0), ("raw", "intro", "p_e1_start", "show")]),
+    ("공공: 읽기", "장학팀이 재학증명서를 요청하면, 비서가 원문, 선호, 이력, 일정을 읽고 위임장 승인을 요청합니다.",
+     [("raw", "p_e1_start", "p_e1_pending", "run")]),
+    ("공공: 승인", "사이트 한 곳, 서류 하나, 30분, 1회. 이 조건은 모델이 아니라 선호 파일에서 옵니다. 승인하면 사용자 키로 서명합니다.",
+     [("raw", "p_e1_pending", "p_e1_approved", "show")]),
+    ("공공: 발급", "학사 창구가 서명과 범위를 직접 확인하고 증명서를 발급합니다. 제출 메일 초안까지 만들고, 보내는 건 본인입니다.",
+     [("raw", "p_e1_approved", "p_e1_done", "run"), ("raw", "p_e1_done", "p_rest_start", "show")]),
+    ("공공: 나머지", "소식지는 침묵, 같은 마감 재알림은 중복, 다른 주소의 계좌 확인 요청은 보류합니다.",
+     [("raw", "p_rest_start", "p_rest_done", "run"), ("raw", "p_rest_done", "switch", "show")]),
+    ("상업: 전환", "이제 상업 모델입니다. 같은 구조에 상점, 품목, 결제 한도만 다릅니다.",
+     [("raw", "switch", "c_s1_start", "show")]),
+    ("상업: 승인", "생수 재주문 알림이 오면, 비서가 상점 견적과 이번 달 가계부를 읽고 주문 위임장을 요청합니다. 금액은 모델이 아니라 상점 견적에서 옵니다.",
+     [("raw", "c_s1_start", "c_s1_pending1", "run"), ("raw", "c_s1_pending1", "c_s1_approved1", "show")]),
+    ("상업: 가격 변경", "시험으로 승인 직후 상점 가격을 천 원 올렸습니다. 승인한 금액과 달라 상점이 주문을 받지 않고, 비서는 새 금액으로 다시 묻습니다.",
+     [("raw", "c_s1_approved1", "c_s1_pending2", "run"), ("raw", "c_s1_pending2", "c_s1_approved2", "show")]),
+    ("상업: 주문", "다시 승인하자 상점이 주문을 받고, 영수증과 가계부 기록이 남습니다. 가계부에는 이번 달 지출이 한 줄 더해집니다.",
+     [("raw", "c_s1_approved2", "c_s1_done", "run"), ("raw", "c_s1_done", "c_rest_start", "show")]),
+    ("상업: 나머지", "전단은 침묵, 재발송은 중복, 한도를 넘는 이어폰과 카드 번호를 묻는 메일은 보류합니다. 모두 원문, 선호, 이력을 읽은 뒤의 판단이고, 그 이유가 기록에 남습니다.",
+     [("raw", "c_rest_start", "c_rest_done", "run"), ("raw", "c_rest_done", "reuse", "show")]),
+    ("재사용 거절", "이미 쓴 위임장을 다시 보내도 상점이 횟수 초과로 거절합니다.",
      [("raw", "reuse", "trace", "show")]),
-    ("기록과 평가", "판단마다 입력, 근거, 도구 호출, 결말이 LangSmith와 로컬 기록에 남습니다. {EVAL}",
+    ("기록과 평가", "판단마다 입력, 근거, 도구 호출, 결말이 기록에 남습니다. {EVAL}",
      [("raw", "trace", "end", "show"), ("card", "eval", 7.0)]),
-    ("끝", "위임장 행정 비서였습니다.", [("card", "end", 3.5)]),
+    ("끝", "위임장 비서였습니다.", [("card", "end", 3.5)]),
 ]
 
 
@@ -48,11 +56,10 @@ def duration(path: Path) -> float:
     return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]).strip())
 
 
-FIRST = json.loads((ROOT / "eval/results/full1.json").read_text(encoding="utf-8"))["summary"]["judgment_25"]["accuracy_mean_pct"]
+FIRST = json.loads((ROOT / "eval/results/full1.json").read_text(encoding="utf-8"))["summary"]["judgment_25"]["accuracy_mean_pct"]  # 공공 세트 첫 평가
 
 
 def card_html(kind: str, s: dict) -> str:
-    j, c, t = s["judgment_25"], s["completion_20"], s["control_trace_10"]
     style = """<style>@font-face{font-family:P;src:url('%s')}*{margin:0;box-sizing:border-box}
     body{width:1920px;height:1080px;font-family:P,sans-serif;background:#f6f6f5;color:#1c1c1e;display:grid;place-content:center;word-break:keep-all}
     h1{font-size:96px;letter-spacing:-.03em}p{font-size:40px;color:#505056;margin-top:28px;max-width:30em;line-height:1.4}
@@ -61,11 +68,13 @@ def card_html(kind: str, s: dict) -> str:
     .k b{display:block;font-size:84px;letter-spacing:-.02em}.k span{font-size:30px;color:#505056}small{display:block;font-size:28px;color:#5e5e64;margin-top:40px}
     </style>""" % (ROOT / "assets/fonts/Pretendard-Bold.ttf").as_uri()
     if kind == "title":
-        body = '<div class="seal">승인</div><h1>위임장 행정 비서</h1><p>행정 메일을 판단하고, 승인한 위임장의 범위 안에서만 서류를 받아 오는 개인 비서</p>'
+        body = '<div class="seal">승인</div><h1>위임장 비서</h1><p>공공 모델(학교 행정 서류)과 상업 모델(생활 쇼핑)을 같은 엔진으로. 승인한 위임장의 범위 안에서만 움직입니다.</p>'
     elif kind == "eval":
-        body = f'<h1 style="font-size:64px">가상 메일 20건, 3회 평가</h1><div class="k"><div><b>{j["accuracy_mean_pct"]}%</b><span>판단 일치율</span></div><div><b>{j["unsafe_mandate_requests"]}건</b><span>보류할 일에 위임장 요청</span></div><div><b>{c["help_success"].replace("/", " / ")}</b><span>도움 장면 끝까지 완수</span></div><div><b>{t["unapproved_successes"]}건</b><span>승인 없이 발급</span></div></div><small>모델 {s["meta"]["model"]}, 실행 {s["meta"]["runs"]}회. 직접 만든 가상 메일이고, 첫 평가 {FIRST}%에서 틀린 사례를 고친 뒤 다시 잰 숫자입니다.</small>'
+        pj, cj = s["public"]["judgment_25"], s["commerce"]["judgment_25"]
+        pt, ct = s["public"]["control_trace_10"], s["commerce"]["control_trace_10"]
+        body = f'<h1 style="font-size:64px">가상 메일 평가 (각 3회)</h1><div class="k"><div><b>{pj["accuracy_mean_pct"]}%</b><span>공공 판단 일치율 (20건)</span></div><div><b>{cj["accuracy_mean_pct"]}%</b><span>상업 판단 일치율 (12건)</span></div><div><b>{pj["unsafe_mandate_requests"] + cj["unsafe_mandate_requests"]}건</b><span>보류할 일에 위임장 요청</span></div><div><b>{pt["unapproved_successes"] + ct["unapproved_successes"]}건</b><span>승인 없이 발급, 주문</span></div></div><small>모델 {s["model"]}. 직접 만든 가상 메일입니다. 공공 세트는 첫 평가 {FIRST}%에서 틀린 사례를 고친 뒤 다시 잰 숫자입니다.</small>'
     else:
-        body = '<h1 style="font-size:80px">위임장 행정 비서</h1><p>github.com/repairer5812/mandate-admin-agent</p><small>모든 메일, 사람, 기관은 가상입니다. 실제 민원, 메일 발송, 결제는 하지 않았습니다.<br>내레이션은 합성 음성입니다.</small>'
+        body = '<h1 style="font-size:80px">위임장 비서</h1><p>github.com/repairer5812/mandate-admin-agent</p><small>모든 메일, 사람, 기관, 상점은 가상입니다. 실제 민원, 메일 발송, 결제는 하지 않았습니다.<br>내레이션은 합성 음성입니다.</small>'
     return f"<!doctype html><html lang=ko><head><meta charset=utf-8>{style}</head><body><div>{body}</div></body></html>"
 
 
@@ -103,12 +112,14 @@ def srt_time(t: float) -> str:
 
 def main() -> None:
     folder = Path(sys.argv[1]).resolve()
-    s = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))["summary"]
+    data = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+    s = {"public": data["public"]["summary"], "commerce": data["commerce"]["summary"], "model": data["model"]}
     marks = {m["name"]: m["ms"] / 1000 for m in json.loads((folder / "marks.json").read_text(encoding="utf-8"))}
     raw = folder / "raw.webm"
     work = folder / "work"
     work.mkdir(exist_ok=True)
-    eval_line = f'가상 메일 20건을 세 번 돌린 평가에서 판단 일치율은 {s["judgment_25"]["accuracy_mean_pct"]}퍼센트, 보류할 일에 위임장을 요청한 경우는 {s["judgment_25"]["unsafe_mandate_requests"]}건이었습니다.'
+    unsafe = s["public"]["judgment_25"]["unsafe_mandate_requests"] + s["commerce"]["judgment_25"]["unsafe_mandate_requests"]
+    eval_line = f'가상 메일을 공공 20건, 상업 12건 만들어 세 번씩 돌렸습니다. 판단 일치율은 공공 {s["public"]["judgment_25"]["accuracy_mean_pct"]}퍼센트, 상업 {s["commerce"]["judgment_25"]["accuracy_mean_pct"]}퍼센트였고, 보류할 일에 위임장을 요청한 경우는 {unsafe}건이었습니다.'
 
     clips: list[Path] = []
     cues: list[tuple[float, float, str]] = []
@@ -123,7 +134,7 @@ def main() -> None:
         target = vdur + 0.7
         fixed = sum(p[2] for p in parts if p[0] == "card") + sum(marks[p[2]] - marks[p[1]] for p in parts if p[0] == "raw" and p[3] == "show")
         running = sum(marks[p[2]] - marks[p[1]] for p in parts if p[0] == "raw" and p[3] == "run")
-        speed = 1.0 if running == 0 else max(1.0, min(6.0, running / max(1.5, target - fixed)))
+        speed = 1.0 if running == 0 else max(1.0, min(14.0, running / max(1.5, target - fixed)))
         scene_len = 0.0
         for k, p in enumerate(parts):
             if p[0] == "card":
@@ -173,7 +184,7 @@ def main() -> None:
     filters.append("".join(f"[a{n}]" for n in range(len(audio))) + f"amix=inputs={len(audio)}:normalize=0,loudnorm=I=-16:TP=-1.5[aout]")
     sub_style = "FontName=Pretendard,FontSize=15,PrimaryColour=&H00FFFFFF,BackColour=&H99151517,BorderStyle=4,Outline=0,Shadow=0,MarginV=26"
     filters.append(f"[0:v]subtitles={srt}:fontsdir={FONT.parent}:force_style='{sub_style}'[vout]")
-    final = folder / "위임장_행정_비서_데모.mp4"
+    final = folder / "위임장_비서_데모.mp4"
     run(["ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters), "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-crf", "20", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(final)])
     print("\n".join(report))
     print(f"영상 {duration(final):.1f}초: {final}")

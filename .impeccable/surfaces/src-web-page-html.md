@@ -7,7 +7,7 @@ related_targets: []
 
 # Surface brief: 데모 화면 (src/web/page.html)
 
-Scope: 위임장 행정 비서 데모 화면 한 장. Mode: Operate.
+Scope: 위임장 비서 데모 화면 한 장(공공 모델과 상업 모델). Mode: Operate.
 Audience and job: 심사위원이 영상으로 보고, 김하늘이 메일을 한 건씩 받아 승인 여부를 정한다.
 Constraints: 1280 폭 녹화, 휴대폰 폭에서도 읽힘, 판단 로직 없음, 화려함 가점 없음.
 

@@ -172,5 +172,5 @@ app.get("/files/:name", (c) => {
 });
 
 serve({ fetch: app.fetch, port: Number(values.port), hostname: "127.0.0.1" }, (info) => {
-  console.log(`위임장 행정 비서 화면: http://127.0.0.1:${info.port} (${mode === "replay" ? "녹화본 재생" : "실제 모델"})`);
+  console.log(`위임장 비서 화면: http://127.0.0.1:${info.port} (${mode === "replay" ? "녹화본 재생" : "실제 모델"})`);
 });

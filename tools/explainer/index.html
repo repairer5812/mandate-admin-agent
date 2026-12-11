@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>위임장 비서 설명 영상</title>
+<style>
+@font-face { font-family: "Pretendard"; src: url("/assets/web/PretendardVariable.woff2") format("woff2-variations"); font-weight: 100 900; }
+html, body { margin: 0; background: #eef3f6; }
+canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+  // 장면 길이(초). render.mjs가 내레이션 길이에 맞춰 주소로 넘긴다.
+  window.SCENES = JSON.parse(decodeURIComponent(new URLSearchParams(location.search).get("scenes") || "[]"));
+</script>
+<script type="module">
+  // 글꼴을 먼저 읽어야 글자판이 Pretendard로 그려진다.
+  await document.fonts.load('700 40px "Pretendard"');
+  await document.fonts.load('900 40px "Pretendard"');
+  await import("./main.js");
+</script>
+</body>
+</html>
