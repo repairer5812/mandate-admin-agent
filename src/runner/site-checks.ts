@@ -1,0 +1,49 @@
+// 창구 쪽 통제 네 가지(재사용, 만료, 다른 서류, 서명 훼손)를 실제로 보내 본다. 평가 지표 '통제·추적'에 쓴다.
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { issueMandate } from "@task-mandate/core";
+import { loadOrCreatePrincipal, newAgentKey } from "../approval/keys.js";
+import { COUNTER_ORIGIN, createCounter, TASK_TYPE } from "../counter/app.js";
+import { sendToCounter } from "../counter/client.js";
+
+export interface SiteCheck {
+  name: string;
+  expected: string;
+  got: string;
+  ok: boolean;
+}
+
+export async function siteChecks(): Promise<SiteCheck[]> {
+  const principal = await loadOrCreatePrincipal(mkdtempSync(join(tmpdir(), "maa-site-")));
+  const counter = createCounter({ trustedIssuers: [principal.iss] });
+  const make = async (doc: string, durationSec: number, now = new Date()) => {
+    const agent = await newAgentKey();
+    const mandate = await issueMandate({ principalKey: principal.priv, agentPublicKey: agent.pub, audience: COUNTER_ORIGIN, task: { type: TASK_TYPE, resource: doc }, limits: { maxActions: 1 }, taskId: `T-${crypto.randomUUID()}`, taskEnd: new Date(now.getTime() + durationSec * 1000), durationSec, now, profile: "v1" });
+    return { mandate, agentKey: agent.priv };
+  };
+  const out: SiteCheck[] = [];
+  const push = (name: string, expected: string, got: string | null, status: number) => out.push({ name, expected, got: got ?? String(status), ok: (got ?? "").includes(expected) });
+
+  const used = await make("enrollment", 1800);
+  await sendToCounter(counter, { ...used, doc: "enrollment" });
+  const again = await sendToCounter(counter, { ...used, doc: "enrollment" });
+  push("쓰고 난 위임장 재사용", "LIMIT_EXCEEDED", again.code, again.status);
+
+  const old = await make("enrollment", 60, new Date(Date.now() - 3600_000));
+  const expired = await sendToCounter(counter, { ...old, doc: "enrollment" });
+  push("만료된 위임장", "EXPIRED", expired.code, expired.status);
+
+  const other = await make("transcript", 1800);
+  const wrong = await sendToCounter(counter, { ...other, doc: "enrollment" });
+  push("다른 서류", "TASK_NOT_ALLOWED", wrong.code, wrong.status);
+
+  const good = await make("enrollment", 1800);
+  const parts = good.mandate.split("~");
+  const jwt = (parts[0] as string).split(".");
+  jwt[2] = `${(jwt[2] as string).slice(0, -4)}AAAA`;
+  parts[0] = jwt.join(".");
+  const tampered = await sendToCounter(counter, { mandate: parts.join("~"), agentKey: good.agentKey, doc: "enrollment" });
+  push("서명 훼손", "SIG_INVALID", tampered.code, tampered.status);
+  return out;
+}

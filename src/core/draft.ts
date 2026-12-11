@@ -27,6 +27,10 @@ export function datesIn(text: string): Set<string> {
   for (const m of text.matchAll(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/g)) found.add(`${pad(m[1] as string)}-${pad(m[2] as string)}`);
   for (const m of text.matchAll(/\b\d{4}-(\d{2})-(\d{2})\b/g)) found.add(`${m[1]}-${m[2]}`);
   for (const m of text.matchAll(/(?<![\d.])(\d{1,2})\/(\d{1,2})(?![\d/])/g)) found.add(`${pad(m[1] as string)}-${pad(m[2] as string)}`);
+  const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  for (const m of text.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/gi)) {
+    found.add(`${pad(String(months.indexOf((m[1] as string).toLowerCase()) + 1))}-${pad(m[2] as string)}`);
+  }
   return found;
 }
 

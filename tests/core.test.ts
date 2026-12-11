@@ -116,3 +116,10 @@ describe("결정 기록 검사", () => {
     expect(decisionProblem({ ...d, next_step: "직접 확인해 주세요" }, facts)).toBeNull();
   });
 });
+
+describe("날짜 표현", () => {
+  it("영어 월 이름도 읽는다", async () => {
+    const { datesIn } = await import("../src/core/draft.js");
+    expect([...datesIn("by December 21 and Jan. 3")]).toEqual(["12-21", "01-03"]);
+  });
+});
