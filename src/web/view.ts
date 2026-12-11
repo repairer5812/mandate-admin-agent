@@ -1,0 +1,70 @@
+// 화면에 보낼 상태. 위임장 원문, 키, 내부 경로는 넣지 않는다.
+import { basename } from "node:path";
+import type { MailEvent } from "../core/types.js";
+import type { RunContext } from "../runner/context.js";
+import type { AuditResult } from "../trace/audit.js";
+import type { UiState } from "./server.js";
+
+const TOOL_LABEL: Record<string, string> = {
+  read_mail: "메일 원문 읽기",
+  read_profile: "선호 읽기",
+  read_history: "처리 이력 읽기",
+  read_calendar: "일정 읽기",
+  propose_mandate: "위임장 조건 검사",
+  issue_mandate: "위임장 발급",
+  submit_to_counter: "학사 창구에 발급 요청",
+  write_draft: "제출 메일 초안 쓰기",
+  record_decision: "결정 기록",
+  write_todos: "할 일 정리",
+  read_file: "파일 읽기",
+};
+
+export function viewOf(state: UiState, events: MailEvent[], mode: string, audit: (ctx: RunContext) => AuditResult) {
+  const ctx = state.ctx;
+  let profile = null;
+  try {
+    const p = ctx.profile();
+    profile = { user: p.user, goal: p.goal, allowed: p.delegate.allowed, ownerOnly: p.delegate.owner_only, minutes: p.mandate.duration_min, maxActions: p.mandate.max_actions };
+  } catch {
+    profile = null;
+  }
+  const mails = ctx.mails();
+  let counterLog: unknown[] = [];
+  let auditView = null;
+  try {
+    counterLog = ctx.counter.log.map((l) => ({ at: l.at, status: l.status, code: l.code, doc: l.doc, receipt: l.receipt ?? null }));
+    auditView = audit(ctx);
+  } catch {
+    // 첫 실행 전에는 창구가 아직 없다.
+  }
+  return {
+    mode,
+    profile,
+    running: state.running,
+    error: state.error,
+    pending: state.pending ? { eventId: state.pending.eventId, ...state.pending.proposal.terms, proposalId: state.pending.proposal.id } : null,
+    reuse: state.reuse,
+    counterLog,
+    audit: auditView,
+    events: events.map((e) => {
+      const rec = state.runs.get(e.id);
+      const mail = mails.find((m) => m.id === e.mail_id);
+      const status = state.running === e.id ? (state.pending?.eventId === e.id ? "approval" : "running") : rec ? rec.outcome : "waiting";
+      return {
+        id: e.id,
+        at: e.at,
+        from: e.from,
+        subject: e.subject,
+        body: mail?.body ?? "",
+        status,
+        steps: (rec?.toolCalls ?? []).map((t) => ({ name: t.name, label: TOOL_LABEL[t.name] ?? t.name, ok: t.ok, code: t.ok ? null : (/^ERROR (\w+)/.exec(t.result)?.[1] ?? "ERROR") })),
+        approvals: (rec?.approvals ?? []).map((a) => ({ decision: a.decision, by: a.by, doc: a.terms.docTitle, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions })),
+        decision: rec?.decision ?? null,
+        files: (rec?.files ?? []).map((f) => basename(f)),
+        draftCheck: rec?.draftCheck ? rec.draftCheck.items.map((i) => ({ name: i.name, ok: i.ok })) : null,
+        langsmith: rec?.langsmith?.url ?? null,
+        tokens: rec ? rec.llm.input_tokens + rec.llm.output_tokens : 0,
+      };
+    }),
+  };
+}

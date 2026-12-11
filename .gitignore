@@ -4,3 +4,6 @@ out/
 *.tsbuildinfo
 .langgraph/
 state/
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/
