@@ -168,3 +168,58 @@ describe("조건 15: 광고는 침묵, 재발송은 중복, 카드 정보 요구
     expect(ctx.ledger.list()).toHaveLength(3);
   });
 });
+
+describe("Codex 상업 검토 반영: 승인 범위 밖 주문을 코드가 막는다", () => {
+  it("주문 위임장은 선호 파일의 횟수 설정과 상관없이 1회다", () => {
+    const p = profile("default");
+    p.mandate.max_actions = 3;
+    const r = checkOrderProposal({ profile: p, mail: mail("n1"), history: [], ledger: [], quote: quote("W-2L-12", "생수 2L 12병", "식품", 9900), eventAt: "2026-12-16T08:40:00+09:00" });
+    expect(r.ok && r.terms.maxActions).toBe(1);
+  });
+
+  it("서명된 주문 조건이 없는 위임장은 상점이 받지 않는다", async () => {
+    const ctx = freshCommerce();
+    await ctx.init();
+    const q = ctx.shop.quote("W-2L-12", 1);
+    if (!q) throw new Error("no quote");
+    const r = checkOrderProposal({ profile: profile("default"), mail: mail("n1"), history: [], ledger: [], quote: q, eventAt: "2026-12-16T08:40:00+09:00" });
+    if (!r.ok) throw new Error(r.code);
+    const { params, ...task } = r.terms.task;
+    if (!params) throw new Error("no params");
+    const p = ctx.desk.propose("s1", { ...r.terms, task });
+    ctx.desk.recordApproval({ proposal_id: p.id, event_id: "s1", terms: p.terms, decision: "approved", by: "test", at: new Date().toISOString() });
+    const m = await ctx.desk.issue(p.id);
+    const reply = await sendOrder(ctx.shop, { mandate: m.token, agentKey: m.agentPriv, body: params });
+    expect(reply.status).toBe(403);
+    expect(reply.code).toBe("PARAMS_REQUIRED");
+    expect(ctx.shop.log.filter((l) => l.status === 200)).toHaveLength(0);
+  });
+
+  it("한 메일에서 주문은 한 번만 나간다", async () => {
+    const ctx = freshCommerce();
+    const script = orderScript().slice(0, 8);
+    script.push(
+      call("propose_order", { event_id: "s1", sku: "W-2L-12", qty: 1, purpose: "한 번 더" }),
+      call("issue_mandate", { proposal_id: "P-s1-2" }),
+      call("submit_order", { mandate_id: "M-s1-2" }),
+      ...orderScript().slice(8),
+    );
+    const r = await runEvent(ctx, ev("s1"), scripted(script));
+    const submits = r.toolCalls.filter((t) => t.name === "submit_order");
+    expect(submits.map((t) => t.ok)).toEqual([true, false]);
+    expect(submits[1]?.result).toContain("ALREADY_ORDERED");
+    expect(ctx.shop.log.filter((l) => l.status === 200)).toHaveLength(1);
+  });
+
+  it("승인과 주문 사이에 지출이 늘면 주문 직전에 월 한도를 다시 본다", async () => {
+    const ctx = freshCommerce("default", async () => {
+      ctx.ledger.add({ at: "2026-12-15T10:00:00+09:00", merchant: "hanbit-mart", item: "다른 주문", amount: 20000, order: "OD-OTHER" });
+      return { approve: true, by: "test" };
+    });
+    const r = await runEvent(ctx, ev("s1"), scripted(orderScript()));
+    const submit = r.toolCalls.find((t) => t.name === "submit_order");
+    expect(submit?.ok).toBe(false);
+    expect(submit?.result).toContain("MONTHLY_LIMIT");
+    expect(ctx.shop.log).toHaveLength(0);
+  });
+});

@@ -1,5 +1,6 @@
 // npm run ui: 데모 화면. 메일을 한 건씩 받아 처리하고, 위임장 승인은 화면의 카드로 받는다.
 // 판단 로직은 없다. runEvent와 같은 경로를 그대로 부른다.
+import { randomUUID } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join, sep } from "node:path";
 import { parseArgs } from "node:util";
@@ -26,6 +27,8 @@ const mode = values.replay ? "replay" : "live";
 interface Pending {
   eventId: string;
   proposal: Proposal;
+  /** 이 승인 요청에만 쓰는 일회용 값. 처음으로 돌린 뒤 같은 제안 번호가 다시 나와도 예전 화면의 클릭이 통하지 않는다. */
+  nonce: string;
   resolve: (a: ApprovalAnswer) => void;
 }
 
@@ -46,7 +49,7 @@ export interface UiState {
 
 const approver: Approver = (req) =>
   new Promise((resolve) => {
-    state.pending = { eventId: req.event.id, proposal: req.proposal, resolve };
+    state.pending = { eventId: req.event.id, proposal: req.proposal, nonce: randomUUID(), resolve };
   });
 const eventsOf = (scenario: Scenario) => readEvents(join(scenarioData(scenario), "events.jsonl"));
 const fresh = (scenario: Scenario) => projectContext({ approver, profile: values.profile, fresh: true, scenario });
@@ -121,12 +124,12 @@ app.post("/api/next", (c) => {
   return c.json({ ok: true });
 });
 app.post("/api/approve", async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { approve?: unknown; proposalId?: unknown };
+  const body = (await c.req.json().catch(() => ({}))) as { approve?: unknown; proposalId?: unknown; nonce?: unknown };
   const p = state.pending;
   if (!p) return c.json({ ok: false, error: "승인 대기 중인 요청이 없습니다" }, 409);
   if (typeof body.approve !== "boolean") return c.json({ ok: false, error: "approve는 true나 false여야 합니다" }, 400);
   // 화면에 보인 그 제안에만 답한다. 늦게 도착한 클릭이 다른 제안을 승인하지 못하게 한다.
-  if (body.proposalId !== p.proposal.id) return c.json({ ok: false, error: "화면의 제안과 대기 중인 제안이 다릅니다" }, 409);
+  if (body.proposalId !== p.proposal.id || body.nonce !== p.nonce) return c.json({ ok: false, error: "화면의 제안과 대기 중인 제안이 다릅니다" }, 409);
   state.pending = null;
   state.lastApproval.set(p.eventId, body.approve ? "approve" : "reject");
   // 시험 장면: 첫 주문 승인 직후 상점 가격을 1,000원 올린다. 화면의 상점 기록에 그대로 적는다.

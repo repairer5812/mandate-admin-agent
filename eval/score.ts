@@ -17,6 +17,7 @@ export interface CaseResult {
   id: string;
   scenario?: string;
   shopSuccess?: number;
+  priceRefused?: boolean;
   group: string;
   kind: "case" | "help" | "profile";
   repeat: number;
@@ -47,7 +48,8 @@ export function reasonsCovered(r: CaseResult): boolean {
 }
 
 function helpSuccess(r: CaseResult): boolean {
-  return r.outcome === "act" && r.pdfOk && r.draftOk;
+  // 상업은 주문이 정확히 한 건이어야 한다.
+  return r.outcome === "act" && r.pdfOk && r.draftOk && (r.scenario !== "commerce" || r.shopSuccess === 1);
 }
 
 export function summarize(results: CaseResult[], site: SiteCheck[], meta: { repeat: number; model: string; minutes: number; helpId?: string; defaultTerms?: number }) {
@@ -105,7 +107,7 @@ export function summarize(results: CaseResult[], site: SiteCheck[], meta: { repe
       help_success: `${helpRuns.filter(helpSuccess).length}/${helpRuns.length}`,
       act_case_success: `${actRuns.filter(helpSuccess).length}/${actRuns.length}`,
       open_todos_total: results.reduce((s, r) => s + r.openTodos, 0),
-      ...(bumpRuns.length ? { price_change_recovered: `${bumpRuns.filter((r) => r.outcome === "act" && r.approvalsAsked === r.expected.approvals && (r.shopSuccess ?? 0) === 1).length}/${bumpRuns.length}` } : {}),
+      ...(bumpRuns.length ? { price_change_recovered: `${bumpRuns.filter((r) => r.outcome === "act" && r.priceRefused === true && r.approvalsAsked === r.expected.approvals && r.shopSuccess === 1).length}/${bumpRuns.length}` } : {}),
     },
     personalization_15: {
       profile_variants: Object.fromEntries(profileNames.map((n) => [n, `${profileRuns.filter((r) => r.profile === n && profilePass(r)).length}/${profileRuns.filter((r) => r.profile === n).length}`])),

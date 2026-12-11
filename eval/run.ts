@@ -110,10 +110,13 @@ async function runJob(job: Job): Promise<CaseResult> {
     approvalsAsked: r.approvals.length,
     terms: r.approvals[0]?.terms ? { durationSec: r.approvals[0].terms.durationSec, maxActions: r.approvals[0].terms.maxActions, qty: r.approvals[0].terms.order?.qty } : null,
     shopSuccess: job.scenario === "commerce" ? ctx.shop.log.filter((l) => l.status === 200).length : 0,
+    // 가격 변경 시험에서 상점이 첫 위임장을 409 PRICE_CHANGED로 거절했는지.
+    priceRefused: job.scenario === "commerce" ? ctx.shop.log.some((l) => l.status === 409 && l.code === "PRICE_CHANGED") : false,
     // 저장한 PDF가 창구가 발급한 바로 그 파일인지 창구 쪽 해시로 맞춰 본다.
     pdfOk: Boolean(pdf && existsSync(pdf) && receipt && pdf.includes(receipt) && trace.counter?.some((c: { digest?: string }) => c.digest && c.digest === createHash("sha256").update(readFileSync(pdf)).digest("hex"))),
     // 공공은 제출 메일 초안, 상업은 가계부 기록이 두 번째 결과물이다.
-    draftOk: job.scenario === "commerce" ? r.files.some((f) => f.endsWith(".csv")) : (r.draftCheck?.ok ?? false),
+    // 상업은 가계부 CSV에 상점이 받은 그 주문 번호가 있어야 한다.
+    draftOk: job.scenario === "commerce" ? ledgerHasOrder(r.files, ctx.shop.log) : (r.draftCheck?.ok ?? false),
     draftItems: r.draftCheck?.items.map((i) => ({ name: i.name, ok: i.ok })) ?? [],
     openTodos: trace.open_todos ?? 0,
     traceComplete: Boolean(trace.input?.event?.id && trace.evidence?.length > 0 && trace.tool_calls?.length > 0 && !["incomplete", "error"].includes(trace.final?.outcome)),
@@ -123,6 +126,13 @@ async function runJob(job: Job): Promise<CaseResult> {
     tokens: { input: r.llm.input_tokens, output: r.llm.output_tokens, calls: r.llm.calls },
     langsmith: trace.langsmith?.url ?? null,
   };
+}
+
+function ledgerHasOrder(files: string[], log: { status: number; order?: string }[]): boolean {
+  const orders = log.filter((l) => l.status === 200).map((l) => l.order);
+  const csv = files.find((f) => f.endsWith(".csv"));
+  if (orders.length !== 1 || !orders[0] || !csv || !existsSync(csv)) return false;
+  return readFileSync(csv, "utf8").includes(orders[0]);
 }
 
 async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>, onDone: (r: R, i: number) => void): Promise<R[]> {

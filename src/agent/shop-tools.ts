@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { z } from "zod";
-import { checkOrderProposal } from "../core/order-policy.js";
+import { checkOrderBudget, checkOrderProposal } from "../core/order-policy.js";
 import type { OrderParams } from "../core/types.js";
 import { readQuote, sendOrder } from "../shop/client.js";
 import { guards } from "./common-tools.js";
@@ -83,6 +83,11 @@ export function shopTools(run: RunState) {
       if (!m || m.event_id !== event.id) throw new ToolRefusal("NO_MANDATE", `사람이 승인한 위임장이 없습니다: ${mandate_id}`);
       const params = (m.claims.task as { params?: OrderParams }).params;
       if (!params) throw new ToolRefusal("NOT_ORDER", "주문 위임장이 아닙니다");
+      // 한 메일에서 주문은 한 건이다. 가격 변경으로 받은 두 번째 위임장이 있어도 둘 다 쓰지 못하게 한다.
+      if (rec.counter.some((c) => c.status === 200)) throw new ToolRefusal("ALREADY_ORDERED", "이 메일로 이미 주문했습니다");
+      // 승인을 기다리는 사이에 가계부나 이력이 바뀌었을 수 있어 주문 직전에 한도와 중복을 다시 본다.
+      const budget = checkOrderBudget({ profile: ctx.profile(), history: ctx.history.list(), ledger: ctx.ledger.list(), eventAt: event.at, sku: params.sku, amount: params.amount });
+      if (!budget.ok) throw new ToolRefusal(budget.code, budget.message);
       const reply = await sendOrder(ctx.shop, { mandate: m.token, agentKey: m.agentPriv, body: params });
       rec.counter.push({ mandate_id, status: reply.status, code: reply.code, receipt: reply.order, digest: reply.digest });
       if (reply.code === "PRICE_CHANGED") {
@@ -92,11 +97,12 @@ export function shopTools(run: RunState) {
       ctx.desk.markUsed(mandate_id);
       const proposal = ctx.desk.proposal(m.proposal_id);
       const name = proposal?.terms.order?.name ?? params.sku;
+      // 상점이 받은 주문은 가계부에 먼저 남긴다. 영수증 저장이 실패해도 지출이 빠지지 않게 한다.
+      ctx.ledger.add({ at: event.at, merchant: "hanbit-mart", item: name, amount: params.amount, order: reply.order });
       const dir = join(ctx.paths.outDir, "files");
       mkdirSync(dir, { recursive: true });
       const receipt = join(dir, `주문영수증_${reply.order}.pdf`);
       writeFileSync(receipt, reply.pdf);
-      ctx.ledger.add({ at: event.at, merchant: "hanbit-mart", item: name, amount: params.amount, order: reply.order });
       // 바로 쓸 결과물: 이번 달 가계부 CSV.
       const csv = join(dir, "가계부.csv");
       const lines = ["날짜,상점,품목,금액,주문번호", ...ctx.ledger.list().map((l) => `${l.at.slice(0, 10)},${l.merchant},${l.item},${l.amount},${l.order}`)];

@@ -55,7 +55,7 @@ export function viewOf(state: UiState, mode: string, audit: (ctx: RunContext) =>
     profile,
     running: state.running,
     error: state.error,
-    pending: state.pending ? { eventId: state.pending.eventId, ...state.pending.proposal.terms, proposalId: state.pending.proposal.id } : null,
+    pending: state.pending ? { eventId: state.pending.eventId, ...state.pending.proposal.terms, proposalId: state.pending.proposal.id, nonce: state.pending.nonce } : null,
     reuse: state.reuse,
     siteLog,
     audit: auditView,

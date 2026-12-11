@@ -119,6 +119,9 @@ export function createShop(opts: { trustedIssuers: string[]; catalog: CatalogIte
       },
     }),
     async (c) => {
+      // 검증기는 서명된 params가 없으면 checkParams를 건너뛴다. 주문은 상품, 수량, 금액, 장바구니 값이 서명된 위임장으로만 받는다.
+      const signed = decodeMandateUnverified(c.req.header("agent-mandate") ?? "")?.payload.task as { params?: unknown } | undefined;
+      if (!signed?.params) return c.json({ code: "PARAMS_REQUIRED" }, 403);
       const body = (await c.req.json()) as OrderParams;
       const current = quote(body.sku, body.qty);
       if (!current) return c.json({ code: "UNKNOWN_ITEM" }, 404);

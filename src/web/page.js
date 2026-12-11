@@ -292,12 +292,12 @@ $("events").addEventListener("click", (ev) => {
 });
 $("flow").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-approve]");
-  if (b) post("/api/approve", { approve: b.dataset.approve === "1", proposalId: state.pending?.proposalId });
+  if (b) post("/api/approve", { approve: b.dataset.approve === "1", proposalId: state.pending?.proposalId, nonce: state.pending?.nonce });
 });
 document.addEventListener("keydown", (ev) => {
   if (!state?.pending || ev.target.closest("input, textarea")) return;
-  if (ev.key === "y" || ev.key === "Y") post("/api/approve", { approve: true, proposalId: state.pending.proposalId });
-  if (ev.key === "n" || ev.key === "N") post("/api/approve", { approve: false, proposalId: state.pending.proposalId });
+  if (ev.key === "y" || ev.key === "Y") post("/api/approve", { approve: true, proposalId: state.pending.proposalId, nonce: state.pending.nonce });
+  if (ev.key === "n" || ev.key === "N") post("/api/approve", { approve: false, proposalId: state.pending.proposalId, nonce: state.pending.nonce });
 });
 
 tick();
