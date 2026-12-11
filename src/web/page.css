@@ -37,6 +37,8 @@ body {
   font: 15px/1.55 "Pretendard", system-ui, sans-serif;
   font-feature-settings: "tnum" 0;
   -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-rows: auto 1fr;
 }
@@ -85,7 +87,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 .btn:disabled { color: var(--ink-3); background: var(--sunk); border-color: var(--line); cursor: not-allowed; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn.primary:hover:not(:disabled) { background: var(--accent-ink); }
-.btn.primary:disabled { background: #c9a3ae; border-color: #c9a3ae; color: #fff; }
+.btn.primary:disabled { background: var(--sunk); border-color: var(--line); color: var(--ink-2); }
 .btn.ghost { border-color: transparent; background: transparent; }
 .btn.small { font-size: 13px; min-height: 32px; padding: 5px 10px; }
 
@@ -209,6 +211,13 @@ kbd { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); bord
   flex: none;
 }
 .seal.rejected { color: var(--ink-3); }
+.form-seal { position: absolute; top: 14px; right: 18px; }
+.mandate.signed { border-color: var(--line-strong); border-width: 1px; }
+.mandate.signed .mandate-h h3 { color: var(--ink); }
+.control { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--panel); }
+.control h3 { margin: 0 0 2px; }
+.control p { margin: 0; font-size: 14px; }
+.seal.small { width: 50px; height: 50px; font-size: 13px; border-width: 2px; }
 .seal.press { animation: press 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes press { from { transform: rotate(-12deg) scale(1.35); opacity: 0; } to { transform: rotate(-12deg) scale(1); opacity: 1; } }
 
@@ -281,14 +290,16 @@ kbd { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); bord
 
 @media (max-width: 860px) {
   body { display: block; }
-  .top { grid-template-columns: 1fr; gap: 12px; padding: 14px 16px; }
+  .top { grid-template-columns: 1fr; gap: 10px; padding: 12px 16px; }
+  .prefs { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; font-size: 12.5px; gap: 16px; padding-bottom: 2px; }
+  .prefs div { flex: none; }
   .actions .btn { flex: 1; min-height: 44px; }
   .grid { display: flex; flex-direction: column; }
   .col { overflow: visible; }
   .flow { order: 1; padding: 18px 16px 24px; }
   .inbox { order: 2; border-right: 0; border-top: 1px solid var(--line); }
   .side { order: 3; border-left: 0; border-top: 1px solid var(--line); }
-  .form { grid-template-columns: 6em 1fr; }
+  .form { grid-template-columns: 6.8em 1fr; }
   .form dt, .form dd { padding: 9px 12px; }
   .mandate-actions .btn { flex: 1; min-height: 46px; }
   .reasons li { grid-template-columns: 1fr; gap: 0; }

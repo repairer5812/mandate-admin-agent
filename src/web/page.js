@@ -19,6 +19,17 @@ const CODE = {
   UNKNOWN_PROPOSAL: "검사 안 거친 제안",
 };
 const DOCN = { enrollment: "재학증명서", transcript: "성적증명서" };
+const SOURCE = [
+  [/^(mail|m\d|메일)/i, "메일"],
+  [/^profile|선호/i, "선호 파일"],
+  [/^history|이력/i, "처리 이력"],
+  [/^calendar|일정/i, "일정"],
+  [/^(approval|mandate|issue_mandate|승인|위임장)/i, "위임장 승인"],
+  [/^(counter|submit|registrar|창구)/i, "학사 창구"],
+];
+const sourceLabel = (s) => (SOURCE.find(([re]) => re.test(String(s ?? "").trim())) ?? [null, "근거"])[1];
+// 사람이 읽는 글에서 가운뎃점을 쉼표로 바꾼다(녹화본에 남은 표기 대비).
+const tidy = (s) => String(s ?? "").replace(/\s*·\s*/g, ", ");
 
 let state = null;
 let selected = null;
@@ -98,9 +109,24 @@ function stepRows(e) {
   return rows.join("");
 }
 
-function mandateForm(p) {
-  return `<div class="mandate" role="group" aria-labelledby="m-h">
-    <div class="mandate-h"><h3 id="m-h">위임장 승인 요청</h3><p>비서가 아래 범위로만 일하도록 사용자 키로 서명합니다.</p></div>
+function mandateForm(p, signed) {
+  const press = signed && !stamped.has(`form-${p.eventId}-${signed}`) ? " press" : "";
+  if (signed) stamped.add(`form-${p.eventId}-${signed}`);
+  const head = signed
+    ? `<div class="mandate-h"><h3 id="m-h">위임장</h3><p>${signed === "approved" ? "사용자가 승인하고 서명했습니다." : "사용자가 거절해 발급하지 않았습니다."}</p></div>
+       <span class="seal form-seal${signed === "approved" ? "" : " rejected"}${press}" aria-hidden="true">${signed === "approved" ? "승인" : "거절"}</span>`
+    : `<div class="mandate-h"><h3 id="m-h">위임장 승인 요청</h3><p>비서가 아래 범위로만 일하도록 사용자 키로 서명합니다.</p></div>`;
+  const foot = signed
+    ? `<div class="mandate-foot"><p>${signed === "approved" ? "창구가 서명, 사이트, 서류, 기간, 횟수를 직접 확인한 뒤 발급했습니다." : "창구에는 아무 요청도 가지 않았습니다."}</p></div>`
+    : `<div class="mandate-foot">
+      <p>창구가 서명, 사이트, 서류, 기간, 횟수를 직접 확인합니다. 범위를 넘는 요청은 창구가 거절합니다.</p>
+      <div class="mandate-actions">
+        <button class="btn primary" type="button" data-approve="1">승인하고 서명<kbd>Y</kbd></button>
+        <button class="btn" type="button" data-approve="0">거절<kbd>N</kbd></button>
+      </div>
+    </div>`;
+  return `<div class="mandate${signed ? " signed" : ""}" role="group" aria-labelledby="m-h">
+    ${head}
     <dl class="form">
       <dt>맡기는 사람</dt><dd>${esc(state.profile?.user ?? "")}<small>사용자 키</small></dd>
       <dt>맡길 일</dt><dd>${esc(p.docTitle)} 1부 발급</dd>
@@ -110,13 +136,7 @@ function mandateForm(p) {
       <dt>목적</dt><dd>${esc(p.purpose)}</dd>
       <dt>제출 마감</dt><dd class="num">${esc(p.deadline)}</dd>
     </dl>
-    <div class="mandate-foot">
-      <p>창구가 서명, 사이트, 서류, 기간, 횟수를 직접 확인합니다. 범위를 넘는 요청은 창구가 거절합니다.</p>
-      <div class="mandate-actions">
-        <button class="btn primary" type="button" data-approve="1">승인하고 서명<kbd>Y</kbd></button>
-        <button class="btn" type="button" data-approve="0">거절<kbd>N</kbd></button>
-      </div>
-    </div>
+    ${foot}
   </div>`;
 }
 
@@ -124,10 +144,10 @@ function verdict(e) {
   const d = e.decision;
   if (!d) return "";
   const reasons = d.reasons
-    .map((r) => `<li><span class="kind">${esc(KIND[r.kind] ?? r.kind)}</span><span>${esc(r.detail)}<span class="src">${esc(r.source)}</span></span></li>`)
+    .map((r) => `<li><span class="kind">${esc(KIND[r.kind] ?? r.kind)}</span><span>${esc(tidy(r.detail))}<span class="src">출처: ${esc(sourceLabel(r.source))}</span></span></li>`)
     .join("");
-  const next = d.next_step ? `<p class="next"><b>다음 할 일</b>${esc(d.next_step)}</p>` : "";
-  const link = e.langsmith ? `<p class="trace-link"><a href="${esc(e.langsmith)}" target="_blank" rel="noopener">LangSmith 추적 열기</a></p>` : "";
+  const next = d.next_step ? `<p class="next"><b>다음 할 일</b>${esc(tidy(d.next_step))}</p>` : "";
+  const link = `<p class="trace-link"><a href="/trace/${encodeURIComponent(e.id)}" target="_blank" rel="noopener">추적 보기</a>${e.langsmith ? ` <a href="${esc(e.langsmith)}" target="_blank" rel="noopener">LangSmith</a>` : ""}</p>`;
   return `<div class="section"><h3>판단</h3><div class="verdict">${status(e.status)}</div><ul class="reasons">${reasons}</ul>${next}${link}</div>`;
 }
 
@@ -139,10 +159,18 @@ function renderFlow() {
     $("flow").innerHTML = `<div class="empty"><p><strong>아직 받은 메일이 없습니다.</strong></p><p>위의 "다음 메일 받기"를 누르면 저장해 둔 메일 이벤트가 시간순으로 한 건씩 들어옵니다. 비서는 메일을 읽고, 할 일이면 위임장 승인을 요청하고, 아니면 이유를 남기고 멈춥니다.</p></div>`;
     return;
   }
-  const pending = state.pending && state.pending.eventId === e.id ? `<div class="section">${mandateForm(state.pending)}</div>` : "";
+  const last = e.approvals.at(-1);
+  const pending =
+    state.pending && state.pending.eventId === e.id
+      ? `<div class="section">${mandateForm(state.pending, null)}</div>`
+      : last
+        ? `<div class="section">${mandateForm({ ...last.terms, eventId: e.id }, last.decision)}</div>`
+        : "";
+  const reuse = state.reuse ? `<div class="section control"><span class="seal small rejected" aria-hidden="true">거절</span><div><h3>창구 통제 확인</h3><p>이미 쓴 위임장 ${esc(state.reuse.mandate)}을 다시 보냈습니다. 학사 창구가 ${esc(CODE[state.reuse.code] ?? "범위 밖 요청")}로 거절했습니다.</p></div></div>` : "";
   $("flow").innerHTML = `
     <h2 class="mail-h">${esc(e.subject)}</h2>
     <p class="mail-meta"><span>${esc(e.from)}</span><span class="num">${clock(e.at)}</span>${status(e.status)}</p>
+    ${reuse}
     ${pending}
     ${verdict(e)}
     <div class="section"><h3>비서가 한 일</h3><ol class="steps">${stepRows(e) || `<li class="pending-row"><span></span><span>메일을 읽기 시작합니다</span><span></span></li>`}</ol></div>
@@ -170,7 +198,7 @@ function renderSide() {
   const log = state.counterLog;
   $("counter").innerHTML = log.length
     ? log
-        .map((l) => `<li><span class="t num">${hms(l.at)}</span><span>${l.status === 200 ? `<span class="ok">발급</span> ${esc(DOCN[l.doc] ?? l.doc)} <span class="num">${esc(l.receipt)}</span>` : `<span class="no">거절 ${l.status}</span> ${esc(CODE[l.code] ?? l.code ?? "")} <span class="num">${esc(l.code ?? "")}</span>`}</span></li>`)
+        .map((l) => `<li><span class="t num">${hms(l.at)}</span><span>${l.status === 200 ? `<span class="ok">발급</span> ${esc(DOCN[l.doc] ?? l.doc)} <span class="num">${esc(l.receipt)}</span>` : `<span class="no">거절</span> ${esc(CODE[l.code] ?? "범위 밖 요청")}`}</span></li>`)
         .join("")
     : `<li class="empty-row"><span class="none">아직 창구에 간 요청이 없습니다.</span></li>`;
   $("audit").textContent = state.audit ? `창구 발급 ${state.audit.successes}건, 거절 ${state.audit.rejections}건, 승인 없이 발급된 건 ${state.audit.unapproved.length}건` : "";
@@ -186,10 +214,16 @@ function renderSide() {
     if (!(d.f in draftCache)) {
       draftCache[d.f] = "불러오는 중";
       fetch(`/files/${encodeURIComponent(d.f)}`)
-        .then((r) => r.text())
+        .then((r) => {
+          if (!r.ok) throw new Error(String(r.status));
+          return r.text();
+        })
         .then((t) => {
           draftCache[d.f] = t.trim();
           renderSide();
+        })
+        .catch(() => {
+          delete draftCache[d.f];
         });
     }
   }

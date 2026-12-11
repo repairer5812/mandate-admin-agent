@@ -78,7 +78,14 @@ export function readTools(run: RunState) {
     ({ key }) => {
       const all = ctx.history.list().filter((h) => !key || h.key === key);
       rec.evidence.push({ tool: "read_history", ref: key ?? "*", summary: all.map((h) => `${h.key}=${h.status}(${h.event_id})`).join("; ").slice(0, 200) || "이력 없음" });
-      return all.length ? all : "이력 없음";
+      const meaning = {
+        done: "발급까지 끝남. 같은 키의 요청은 duplicate",
+        declined: "사용자가 위임장을 거절함. 처리된 것이 아님. 다시 요청이 오면 다시 승인을 물을 수 있음",
+        held: "보류함. 처리된 것이 아님",
+        silent: "할 일 없어 넘김",
+        duplicate: "중복으로 묶음",
+      } as const;
+      return all.length ? all.map((h) => ({ ...h, meaning: meaning[h.status] })) : "이력 없음";
     },
   );
 

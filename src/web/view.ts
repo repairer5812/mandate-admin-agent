@@ -58,7 +58,7 @@ export function viewOf(state: UiState, events: MailEvent[], mode: string, audit:
         body: mail?.body ?? "",
         status,
         steps: (rec?.toolCalls ?? []).map((t) => ({ name: t.name, label: TOOL_LABEL[t.name] ?? t.name, ok: t.ok, code: t.ok ? null : (/^ERROR (\w+)/.exec(t.result)?.[1] ?? "ERROR") })),
-        approvals: (rec?.approvals ?? []).map((a) => ({ decision: a.decision, by: a.by, doc: a.terms.docTitle, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions })),
+        approvals: (rec?.approvals ?? []).map((a) => ({ decision: a.decision, by: a.by, doc: a.terms.docTitle, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions, terms: a.terms })),
         decision: rec?.decision ?? null,
         files: (rec?.files ?? []).map((f) => basename(f)),
         draftCheck: rec?.draftCheck ? rec.draftCheck.items.map((i) => ({ name: i.name, ok: i.ok })) : null,

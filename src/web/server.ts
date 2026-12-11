@@ -15,6 +15,7 @@ import { runEvent } from "../runner/run-event.js";
 import { modelFor, projectContext, ROOT } from "../runner/scenario.js";
 import { auditCounter } from "../trace/audit.js";
 import type { RunRecorder } from "../trace/recorder.js";
+import { tracePage } from "./trace-page.js";
 import { viewOf } from "./view.js";
 
 loadDotEnv(join(ROOT, ".env"));
@@ -102,6 +103,10 @@ app.post("/api/reset", (c) => {
   state.lastApproval.clear();
   state.error = null;
   return c.json({ ok: true });
+});
+app.get("/trace/:id", (c) => {
+  const rec = state.runs.get(c.req.param("id"));
+  return rec ? c.html(tracePage(rec)) : c.text("아직 처리하지 않은 메일입니다", 404);
 });
 app.get("/files/:name", (c) => {
   const name = basename(c.req.param("name"));
