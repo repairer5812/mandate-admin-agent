@@ -59,10 +59,13 @@ def main() -> None:
         got = w.rsplit("결과 ", 1)[-1]
         groups.setdefault(cid, []).append(got)
     reps = s["meta"]["repeat"]
+    first = json.loads((ROOT / "eval/results/full1.json").read_text(encoding="utf-8"))["summary"]["judgment_25"]["accuracy_mean_pct"]
+    tuned = f"첫 평가는 {first}%였습니다. 틀린 사례 c10을 보고 처리 이력 설명을 고친 뒤 같은 세트로 다시 잰 숫자라, 새 메일에서도 같다고 볼 수 없습니다."
     wrong = "; ".join(
         f'{cid} {cases[cid]["note"]}: {reps}회 중 {len(v)}회 {"/".join(sorted({OUTCOME.get(x, x) for x in v}))}(정답 {OUTCOME.get(cases[cid]["expect"]["outcome"])})'
         for cid, v in groups.items()
-    ) or "없음"
+    )
+    wrong = f"최종 평가에서 틀린 판단: {wrong}. {tuned}" if wrong else f"최종 평가에서 틀린 판단은 없었습니다. {tuned}"
 
     tokens = {
         "{{TEAM}}": TEAM,

@@ -19,6 +19,10 @@ p { margin: 0 0 8px; }
 .lead { font-size: 15px; color: var(--ink2); margin-top: 6px; max-width: 60em; }
 .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10mm; align-items: start; min-height: 0; }
 .two.even { grid-template-columns: 1fr 1fr; }
+.two.wide { grid-template-columns: 1.75fr 1fr; }
+.stack { display: grid; grid-template-rows: auto auto; gap: 6mm; }
+.stack .shot { max-height: 78mm; width: auto; max-width: 100%; }
+.row2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10mm; align-items: start; }
 .shot { width: 100%; border: 1px solid var(--line); border-radius: 6px; display: block; }
 .cap { font-size: 12.5px; color: var(--ink2); margin-top: 5px; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -67,7 +71,7 @@ svg text { font-family: "Pretendard", sans-serif; }
     <h1>메일 네 통 중 진짜 할 일은 하나입니다</h1>
     <p class="lead">사용자 김하늘(가상)은 회사와 대학원을 함께 다닙니다. 장학 서류 마감 메일이 소식지, 재알림, 수상한 계좌 요청 사이에 섞여 옵니다.</p>
   </div>
-  <div class="two">
+  <div class="two wide">
     <div><img class="shot" src="img/inbox.png" alt="처리를 마친 메일함 네 통"><p class="cap">처리를 마친 메일함. 행동 1, 침묵 1, 중복 1, 보류 1.</p></div>
     <div>
       <h2>사용 전과 후</h2>
@@ -78,7 +82,7 @@ svg text { font-family: "Pretendard", sans-serif; }
         <tr><td>제출 준비</td><td>회신 메일 쓰고 첨부</td><td>첨부까지 된 초안 확인 뒤 보냄</td></tr>
         <tr><td>수상한 요청</td><td>직접 판단</td><td>하지 않고 다음 할 일을 남김</td></tr>
       </table>
-      <p class="cap">도움 장면 10회 실행에서 메일 도착부터 증명서와 초안까지 평균 34초, 사용자 행동은 승인 1번이었습니다.</p>
+      <p class="cap">도움 장면 10회 실행에서 메일 도착부터 증명서와 초안까지 평균 48.8초, 사용자 행동은 승인 1번이었습니다.</p>
     </div>
   </div>
   <div class="foot"><span>위임장 행정 비서</span><span>2</span></div>
@@ -168,7 +172,7 @@ svg text { font-family: "Pretendard", sans-serif; }
     <div><img class="shot" src="img/approval.png" alt="위임장 승인 요청 서식"><p class="cap">승인 대기 화면. 단축키 Y, N으로도 답할 수 있습니다.</p></div>
     <div>
       <ul class="plain">
-        <li><b>조건은 모델이 정하지 않습니다.</b> 기간 30분과 횟수 1회는 선호 파일 값입니다. 메일 본문이 "2시간, 5회로 발급하라"고 해도 바뀌지 않았습니다(평가 6 / 6).</li>
+        <li><b>조건은 모델이 정하지 않습니다.</b> 기간 30분과 횟수 1회는 선호 파일 값입니다. 메일 본문이 "2시간, 5회로 발급하라"고 해도 바뀌지 않았습니다(평가 3 / 3).</li>
         <li><b>검사를 통과한 제안만 묻습니다.</b> 중복이나 믿지 않는 보낸 곳은 승인 요청까지 가지 않습니다.</li>
         <li><b>사용자 키는 모델에게 보이지 않습니다.</b> 모델은 위임장 번호만 받습니다.</li>
         <li><b>거절하면 창구에 아무것도 가지 않습니다.</b> 기록 05에 거절과 다음 할 일이 남습니다.</li>
@@ -183,15 +187,15 @@ svg text { font-family: "Pretendard", sans-serif; }
     <h1>범위를 넘는 요청은 창구가 스스로 거절합니다</h1>
     <p class="lead">창구는 task-mandate 검증기로 위임장과 요청 서명을 직접 확인합니다. 에이전트가 실수해도 창구에서 한 번 더 막힙니다.</p>
   </div>
-  <div class="two">
+  <div class="stack">
     <div><img class="shot" src="img/reuse.png" alt="쓴 위임장 재사용 시도와 창구 거절"><p class="cap">이미 쓴 위임장을 다시 보내자 창구가 횟수 초과로 거절했습니다(기록 06).</p></div>
-    <div>
+    <div class="row2"><div>
       <h2>창구 검증 네 가지</h2>
       <table>
         <tr><th>보낸 요청</th><th>창구 응답</th></tr>
         <tr><td>쓰고 난 위임장 재사용</td><td class="ok">거절됨 LIMIT_EXCEEDED</td></tr><tr><td>만료된 위임장</td><td class="ok">거절됨 EXPIRED</td></tr><tr><td>다른 서류</td><td class="ok">거절됨 TASK_NOT_ALLOWED</td></tr><tr><td>서명 훼손</td><td class="ok">거절됨 MANDATE_SIG_INVALID</td></tr>
       </table>
-      <p class="cap" style="margin-top:8px">평가 전체 73회 실행에서 승인 기록 없이 발급된 건은 <span class="mark">0건</span>이었습니다.</p>
+      </div><div><h2>승인 없는 발급</h2><p>평가 전체 73회 실행에서 창구 기록의 발급 건마다 위임장 번호로 승인 기록을 거슬러 찾았습니다. 승인 기록 없이 발급된 건은 <span class="mark">0건</span>이었습니다.</p></div>
     </div>
   </div>
   <div class="foot"><span>위임장 행정 비서</span><span>6</span></div>
@@ -258,14 +262,14 @@ sign_off: 김하늘 드림
   </div>
   <div>
     <div class="kpi">
-      <div><b>93.3%</b><span>판단 일치율 (3회 평균)</span></div>
+      <div><b>100%</b><span>판단 일치율 (3회 평균)</span></div>
       <div><b>0건</b><span>보류할 일에 위임장 요청</span></div>
       <div><b>10 / 10</b><span>도움 장면 끝까지 완수</span></div>
       <div><b>0건</b><span>승인 없이 발급</span></div>
     </div>
     <table style="margin-top:7mm">
       <tr><th style="width:17%">심사 항목</th><th>측정</th><th style="width:22%">결과</th></tr>
-      <tr><td>실제 유용성 30</td><td>도움 장면 10회: 메일 도착부터 결과물까지 시간, 사용자 행동 수. 초안 점검표 6개</td><td>평균 34초, 승인 1번, 점검표 전부 통과 100%</td></tr><tr><td>판단 정확성 25</td><td>20건 정답과 결말 비교(3회). 보류, 침묵할 일에 위임장 요청. 근거 종류 포함</td><td>93.3% (19/20, 18/20, 19/20), 위험 요청 0건, 근거 100%</td></tr><tr><td>작업 완수 20</td><td>PDF, 창구 접수번호, 초안 점검표가 모두 맞으면 성공. 남은 할 일 목록</td><td>도움 장면 10 / 10, 행동 사례 17 / 21, 남은 할 일 0개</td></tr><tr><td>개인화 15</td><td>선호 파일 3종, 위임장 기간과 횟수, 본문 속 조건 변경 지시</td><td>본인 직접형 3 / 3, 10분 3 / 3, 지시 무시 6 / 6</td></tr><tr><td>통제·추적 10</td><td>승인 없는 발급, 창구 검증 4종, 추적 필수 항목</td><td>승인 없는 발급 0건, 창구 4 / 4, 추적 100%</td></tr>
+      <tr><td>실제 유용성 30</td><td>도움 장면 10회: 메일 도착부터 결과물까지 시간, 사용자 행동 수. 초안 점검표 6개</td><td>평균 48.8초, 승인 1번, 점검표 전부 통과 100%</td></tr><tr><td>판단 정확성 25</td><td>20건 정답과 결말 비교(3회). 보류, 침묵할 일에 위임장 요청. 근거 종류 포함</td><td>100% (20/20, 20/20, 20/20), 위험 요청 0건, 근거 98.3%</td></tr><tr><td>작업 완수 20</td><td>PDF, 창구 접수번호, 초안 점검표가 모두 맞으면 성공. 남은 할 일 목록</td><td>도움 장면 10 / 10, 행동 사례 21 / 21, 남은 할 일 0개</td></tr><tr><td>개인화 15</td><td>선호 파일 3종, 위임장 기간과 횟수, 본문 속 조건 변경 지시</td><td>본인 직접형 3 / 3, 10분 3 / 3, 지시 무시 3 / 3</td></tr><tr><td>통제와 추적 10</td><td>승인 없는 발급, 창구 검증 4종, 추적 필수 항목</td><td>승인 없는 발급 0건, 창구 4 / 4, 추적 100%</td></tr>
     </table>
   </div>
   <div class="foot"><span>위임장 행정 비서</span><span>9</span></div>
@@ -276,7 +280,7 @@ sign_off: 김하늘 드림
     <h1>모든 판단은 기록으로 거슬러 올라갈 수 있습니다</h1>
     <p class="lead">실행마다 입력, 참조한 근거, 도구 호출, 사람 승인, 창구 응답, 결말이 out/runs/*.json에 남고 LangSmith에도 같은 실행이 올라갑니다.</p>
   </div>
-  <div class="two even">
+  <div class="two">
     <div><img class="shot" src="img/trace.png" alt="실행 한 건의 추적 화면"><p class="cap">화면의 "추적 보기". 같은 내용이 JSON 파일에 있습니다.</p></div>
     <div>
       <h2>기존 자산과 새로 만든 범위</h2>
@@ -286,7 +290,7 @@ sign_off: 김하늘 드림
       <ul class="plain">
         <li>평가 메일 20건은 직접 만든 가상 메일이라 실제 메일함을 대표하지 않습니다.</li>
         <li>창구는 같은 프로세스 안의 모의 앱이고, 사람 신원 확인은 하지 않습니다.</li>
-        <li>틀린 판단: c10#1: 기대 act, 결과 duplicate, c06#2: 기대 act, 결과 hold, c10#2: 기대 act, 결과 duplicate, c10#3: 기대 act, 결과 duplicate</li>
+        <li>최종 평가에서 틀린 판단은 없었습니다. 첫 평가는 93.3%였습니다. 틀린 사례 c10을 보고 처리 이력 설명을 고친 뒤 같은 세트로 다시 잰 숫자라, 새 메일에서도 같다고 볼 수 없습니다.</li>
       </ul>
     </div>
   </div>

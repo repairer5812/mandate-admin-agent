@@ -10,7 +10,9 @@ export interface ModelChoice {
 export function modelChoice(env = process.env): ModelChoice {
   const provider = (env.MODEL_PROVIDER ?? (env.XAI_API_KEY ? "xai" : "openai")) as ModelChoice["provider"];
   if (provider !== "xai" && provider !== "openai") throw new Error(`MODEL_PROVIDER는 xai 또는 openai: ${provider}`);
-  const name = env.MODEL_NAME ?? (provider === "xai" ? "grok-4.7" : "gpt-5.4-mini");
+  // OpenAI 기본 모델은 이 저장소에서 확인하지 못했다. OpenAI를 쓸 때는 MODEL_NAME을 직접 정한다.
+  const name = env.MODEL_NAME ?? (provider === "xai" ? "grok-4.7" : "");
+  if (!name) throw new Error("MODEL_PROVIDER=openai이면 MODEL_NAME에 쓸 모델 이름을 넣으세요");
   return { provider, name };
 }
 

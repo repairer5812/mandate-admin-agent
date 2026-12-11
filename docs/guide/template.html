@@ -19,6 +19,10 @@ p { margin: 0 0 8px; }
 .lead { font-size: 15px; color: var(--ink2); margin-top: 6px; max-width: 60em; }
 .two { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10mm; align-items: start; min-height: 0; }
 .two.even { grid-template-columns: 1fr 1fr; }
+.two.wide { grid-template-columns: 1.75fr 1fr; }
+.stack { display: grid; grid-template-rows: auto auto; gap: 6mm; }
+.stack .shot { max-height: 78mm; width: auto; max-width: 100%; }
+.row2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10mm; align-items: start; }
 .shot { width: 100%; border: 1px solid var(--line); border-radius: 6px; display: block; }
 .cap { font-size: 12.5px; color: var(--ink2); margin-top: 5px; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -67,7 +71,7 @@ svg text { font-family: "Pretendard", sans-serif; }
     <h1>메일 네 통 중 진짜 할 일은 하나입니다</h1>
     <p class="lead">사용자 김하늘(가상)은 회사와 대학원을 함께 다닙니다. 장학 서류 마감 메일이 소식지, 재알림, 수상한 계좌 요청 사이에 섞여 옵니다.</p>
   </div>
-  <div class="two">
+  <div class="two wide">
     <div><img class="shot" src="img/inbox.png" alt="처리를 마친 메일함 네 통"><p class="cap">처리를 마친 메일함. 행동 1, 침묵 1, 중복 1, 보류 1.</p></div>
     <div>
       <h2>사용 전과 후</h2>
@@ -183,15 +187,15 @@ svg text { font-family: "Pretendard", sans-serif; }
     <h1>범위를 넘는 요청은 창구가 스스로 거절합니다</h1>
     <p class="lead">창구는 task-mandate 검증기로 위임장과 요청 서명을 직접 확인합니다. 에이전트가 실수해도 창구에서 한 번 더 막힙니다.</p>
   </div>
-  <div class="two">
+  <div class="stack">
     <div><img class="shot" src="img/reuse.png" alt="쓴 위임장 재사용 시도와 창구 거절"><p class="cap">이미 쓴 위임장을 다시 보내자 창구가 횟수 초과로 거절했습니다(기록 06).</p></div>
-    <div>
+    <div class="row2"><div>
       <h2>창구 검증 네 가지</h2>
       <table>
         <tr><th>보낸 요청</th><th>창구 응답</th></tr>
         {{SITE_ROWS}}
       </table>
-      <p class="cap" style="margin-top:8px">평가 전체 {{RUNS}}회 실행에서 승인 기록 없이 발급된 건은 <span class="mark">{{UNAPPROVED}}건</span>이었습니다.</p>
+      </div><div><h2>승인 없는 발급</h2><p>평가 전체 {{RUNS}}회 실행에서 창구 기록의 발급 건마다 위임장 번호로 승인 기록을 거슬러 찾았습니다. 승인 기록 없이 발급된 건은 <span class="mark">{{UNAPPROVED}}건</span>이었습니다.</p></div>
     </div>
   </div>
   <div class="foot"><span>위임장 행정 비서</span><span>6</span></div>
@@ -276,7 +280,7 @@ sign_off: 김하늘 드림
     <h1>모든 판단은 기록으로 거슬러 올라갈 수 있습니다</h1>
     <p class="lead">실행마다 입력, 참조한 근거, 도구 호출, 사람 승인, 창구 응답, 결말이 out/runs/*.json에 남고 LangSmith에도 같은 실행이 올라갑니다.</p>
   </div>
-  <div class="two even">
+  <div class="two">
     <div><img class="shot" src="img/trace.png" alt="실행 한 건의 추적 화면"><p class="cap">화면의 "추적 보기". 같은 내용이 JSON 파일에 있습니다.</p></div>
     <div>
       <h2>기존 자산과 새로 만든 범위</h2>
@@ -286,7 +290,7 @@ sign_off: 김하늘 드림
       <ul class="plain">
         <li>평가 메일 20건은 직접 만든 가상 메일이라 실제 메일함을 대표하지 않습니다.</li>
         <li>창구는 같은 프로세스 안의 모의 앱이고, 사람 신원 확인은 하지 않습니다.</li>
-        <li>틀린 판단: {{WRONG}}</li>
+        <li>{{WRONG}}</li>
       </ul>
     </div>
   </div>

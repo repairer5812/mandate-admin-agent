@@ -1,12 +1,12 @@
 {
-  "run_id": "site-check-reuse-31c20ac3",
+  "run_id": "site-check-reuse-021f4f6c",
   "kind": "site-check",
-  "started_at": "2026-12-11T11:23:54.402Z",
-  "finished_at": "2026-12-11T11:23:54.408Z",
+  "started_at": "2026-12-11T11:40:43.731Z",
+  "finished_at": "2026-12-11T11:40:43.735Z",
   "input": {
     "event": {
       "id": "e1-reuse",
-      "at": "2026-12-11T11:23:54.402Z",
+      "at": "2026-12-11T11:40:43.731Z",
       "type": "mail.received",
       "mail_id": "-",
       "from": "-",
@@ -31,7 +31,7 @@
       "ok": false,
       "result": "403 LIMIT_EXCEEDED",
       "ms": 0,
-      "at": "2026-12-11T11:23:54.408Z"
+      "at": "2026-12-11T11:40:43.735Z"
     }
   ],
   "approvals": [],
@@ -49,11 +49,11 @@
     "reasons": [
       {
         "kind": "counter",
-        "detail": "창구가 LIMIT_EXCEEDED로 거절",
-        "source": "registrar"
+        "detail": "창구가 LIMIT_EXCEEDED로 거절했습니다",
+        "source": "창구"
       }
     ],
-    "next_step": "새 발급이 필요하면 새 위임장을 승인받아야 함"
+    "next_step": "새 발급이 필요하면 새 위임장을 승인받아야 합니다"
   },
   "llm": {
     "calls": 0,
