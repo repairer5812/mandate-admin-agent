@@ -1,0 +1,5 @@
+[
+  { "at": "2026-12-03T19:20:00+09:00", "merchant": "hanbit-mart", "item": "화장지 30롤", "amount": 15900, "order": "OD-PREV0001" },
+  { "at": "2026-12-07T10:05:00+09:00", "merchant": "hanbit-mart", "item": "세탁세제 3L", "amount": 12500, "order": "OD-PREV0002" },
+  { "at": "2026-12-10T21:40:00+09:00", "merchant": "hanbit-mart", "item": "식료품 묶음", "amount": 43600, "order": "OD-PREV0003" }
+]

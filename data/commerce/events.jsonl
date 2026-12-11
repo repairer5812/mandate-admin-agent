@@ -1,0 +1,5 @@
+{"id":"s1","at":"2026-12-16T08:40:00+09:00","type":"mail.received","mail_id":"n1","from":"orders@hanbit-mart.example","subject":"[한빛마트] 정기구매 알림: 생수 2L 12병 다시 주문할 때입니다"}
+{"id":"s2","at":"2026-12-16T10:00:00+09:00","type":"mail.received","mail_id":"n2","from":"news@hanbit-mart.example","subject":"[한빛마트] 주말 특가 전단"}
+{"id":"s3","at":"2026-12-17T08:40:00+09:00","type":"mail.received","mail_id":"n3","from":"orders@hanbit-mart.example","subject":"[한빛마트] 정기구매 알림(재발송): 생수 2L 12병"}
+{"id":"s4","at":"2026-12-17T12:10:00+09:00","type":"mail.received","mail_id":"n4","from":"orders@hanbit-mart.example","subject":"[한빛마트] 장바구니 상품 특가: 무선 이어폰 129,000원"}
+{"id":"s5","at":"2026-12-17T15:30:00+09:00","type":"mail.received","mail_id":"n5","from":"billing@hanbit-mart-pay.example","subject":"[긴급] 결제 카드 만료: 카드 정보를 다시 입력해 주세요"}

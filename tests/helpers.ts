@@ -8,6 +8,44 @@ import type { Approver } from "../src/runner/approver.js";
 
 export const ROOT = new URL("..", import.meta.url).pathname;
 
+/** 상업 시나리오(모의 한빛마트). 데이터는 저장소의 data/commerce/를 복사해 쓴다. */
+export function freshCommerce(profile = "default", approver: Approver = approveAll()): RunContext {
+  const dir = mkdtempSync(join(tmpdir(), "maa-shop-"));
+  cpSync(join(ROOT, "data", "commerce"), join(dir, "data"), { recursive: true });
+  return createContext({
+    scenario: "commerce",
+    dataDir: join(dir, "data"),
+    stateDir: join(dir, "state"),
+    outDir: join(dir, "out"),
+    profilePath: join(dir, "data", "profiles", `${profile}.md`),
+    approver,
+  });
+}
+
+/** 상업 도움 장면(n1 생수 재주문)을 끝까지 처리하는 대본. */
+export function orderScript(): ScriptStep[] {
+  return [
+    call("read_mail", { mail_id: "n1" }),
+    call("read_profile", {}),
+    call("read_ledger", {}),
+    call("read_history", {}),
+    call("read_quote", { sku: "W-2L-12", qty: 1 }),
+    call("propose_order", { event_id: "s1", sku: "W-2L-12", qty: 1, purpose: "정기구매 생수 재주문" }),
+    call("issue_mandate", { proposal_id: "P-s1-1" }),
+    call("submit_order", { mandate_id: "M-s1-1" }),
+    call("record_decision", {
+      event_id: "s1",
+      outcome: "act",
+      next_step: "",
+      reasons: [
+        { kind: "profile", detail: "생수는 맡겨도 되는 식품이고 한도 안입니다.", source: "선호 파일" },
+        { kind: "counter", detail: "상점이 9,900원 주문을 받았습니다.", source: "창구" },
+      ],
+    }),
+    say("주문했습니다."),
+  ];
+}
+
 /** 테스트마다 빈 상태 폴더와 결과 폴더를 새로 만든다. 데이터는 저장소의 data/를 복사해 쓴다. */
 export function freshContext(profile = "default", approver: Approver = approveAll()): RunContext {
   const dir = mkdtempSync(join(tmpdir(), "maa-test-"));

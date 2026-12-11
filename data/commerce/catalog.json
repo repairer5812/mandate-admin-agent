@@ -1,0 +1,8 @@
+[
+  { "sku": "W-2L-12", "name": "생수 2L 12병", "category": "식품", "price": 9900, "stock": 40 },
+  { "sku": "T-30R", "name": "화장지 30롤", "category": "생활용품", "price": 15900, "stock": 25 },
+  { "sku": "D-DET3L", "name": "세탁세제 3L", "category": "생활용품", "price": 12500, "stock": 18 },
+  { "sku": "R-RICE10", "name": "쌀 10kg", "category": "식품", "price": 32900, "stock": 12 },
+  { "sku": "E-BUDS", "name": "무선 이어폰", "category": "전자기기", "price": 129000, "stock": 6 },
+  { "sku": "G-50K", "name": "모바일 상품권 5만원", "category": "상품권", "price": 50000, "stock": 99 }
+]
