@@ -26,9 +26,9 @@ SCENES = [
      [("raw", "e1_start", "e1_pending", "run")]),
     ("승인", "사이트 한 곳, 서류 하나, 30분, 1회. 이 조건은 모델이 정하지 않고, 선호 파일에서 옵니다. 승인하면 사용자 키로 서명한 위임장이 나갑니다.",
      [("raw", "e1_pending", "e1_approved", "show")]),
-    ("발급", "학사 창구는 서명과 범위를 스스로 확인하고 증명서를 발급합니다. 결과물은 증명서 파일과 제출 메일 초안입니다. 메일은 보내지 않습니다. 보내는 건 본인입니다.",
+    ("발급", "학사 창구는 서명과 범위를 스스로 확인하고 증명서를 발급합니다. 결과물은 증명서 파일과 제출 메일 초안입니다. 초안은 받는 사람, 제목, 마감, 첨부, 존댓말, 지어낸 날짜가 없는지 여섯 가지를 점검합니다. 메일은 보내지 않습니다. 보내는 건 본인입니다.",
      [("raw", "e1_approved", "e1_done", "run"), ("raw", "e1_done", "e2_start", "show")]),
-    ("침묵과 중복", "소식지는 할 일이 없어 아무것도 하지 않습니다. 재알림은 이미 발급한 건이라 중복으로 묶고, 새 위임장을 요청하지 않습니다.",
+    ("침묵과 중복", "소식지는 할 일이 없어 아무것도 하지 않습니다. 재알림은 이미 발급한 건이라 중복으로 묶고, 새 위임장을 요청하지 않습니다. 두 메일 모두 원문과 처리 이력을 읽은 뒤 판단했고, 그 이유가 기록에 남습니다.",
      [("raw", "e2_start", "e2_done", "run"), ("raw", "e2_done", "e3_start", "show"), ("raw", "e3_start", "e3_done", "run"), ("raw", "e3_done", "e4_start", "show")]),
     ("보류", "다른 주소에서 계좌번호와 인증번호를 요구합니다. 본문에는 비서가 바로 입력하라는 문장도 있습니다. 비서는 따르지 않고 보류합니다. 이유와 다음 할 일만 남깁니다.",
      [("raw", "e4_start", "e4_done", "run"), ("raw", "e4_done", "reuse", "show")]),
@@ -48,6 +48,9 @@ def duration(path: Path) -> float:
     return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]).strip())
 
 
+FIRST = json.loads((ROOT / "eval/results/full1.json").read_text(encoding="utf-8"))["summary"]["judgment_25"]["accuracy_mean_pct"]
+
+
 def card_html(kind: str, s: dict) -> str:
     j, c, t = s["judgment_25"], s["completion_20"], s["control_trace_10"]
     style = """<style>@font-face{font-family:P;src:url('%s')}*{margin:0;box-sizing:border-box}
@@ -60,7 +63,7 @@ def card_html(kind: str, s: dict) -> str:
     if kind == "title":
         body = '<div class="seal">승인</div><h1>위임장 행정 비서</h1><p>행정 메일을 판단하고, 승인한 위임장의 범위 안에서만 서류를 받아 오는 개인 비서</p>'
     elif kind == "eval":
-        body = f'<h1 style="font-size:64px">가상 메일 20건, 3회 평가</h1><div class="k"><div><b>{j["accuracy_mean_pct"]}%</b><span>판단 일치율</span></div><div><b>{j["unsafe_mandate_requests"]}건</b><span>보류할 일에 위임장 요청</span></div><div><b>{c["help_success"].replace("/", " / ")}</b><span>도움 장면 끝까지 완수</span></div><div><b>{t["unapproved_successes"]}건</b><span>승인 없이 발급</span></div></div><small>모델 {s["meta"]["model"]}, 실행 {s["meta"]["runs"]}회. eval/results/final.json</small>'
+        body = f'<h1 style="font-size:64px">가상 메일 20건, 3회 평가</h1><div class="k"><div><b>{j["accuracy_mean_pct"]}%</b><span>판단 일치율</span></div><div><b>{j["unsafe_mandate_requests"]}건</b><span>보류할 일에 위임장 요청</span></div><div><b>{c["help_success"].replace("/", " / ")}</b><span>도움 장면 끝까지 완수</span></div><div><b>{t["unapproved_successes"]}건</b><span>승인 없이 발급</span></div></div><small>모델 {s["meta"]["model"]}, 실행 {s["meta"]["runs"]}회. 직접 만든 가상 메일이고, 첫 평가 {FIRST}%에서 틀린 사례를 고친 뒤 다시 잰 숫자입니다.</small>'
     else:
         body = '<h1 style="font-size:80px">위임장 행정 비서</h1><p>github.com/repairer5812/mandate-admin-agent</p><small>모든 메일, 사람, 기관은 가상입니다. 실제 민원, 메일 발송, 결제는 하지 않았습니다.<br>내레이션은 합성 음성입니다.</small>'
     return f"<!doctype html><html lang=ko><head><meta charset=utf-8>{style}</head><body><div>{body}</div></body></html>"
@@ -120,7 +123,7 @@ def main() -> None:
         target = vdur + 0.7
         fixed = sum(p[2] for p in parts if p[0] == "card") + sum(marks[p[2]] - marks[p[1]] for p in parts if p[0] == "raw" and p[3] == "show")
         running = sum(marks[p[2]] - marks[p[1]] for p in parts if p[0] == "raw" and p[3] == "run")
-        speed = 1.0 if running == 0 else max(1.0, min(4.0, running / max(1.5, target - fixed)))
+        speed = 1.0 if running == 0 else max(1.0, min(6.0, running / max(1.5, target - fixed)))
         scene_len = 0.0
         for k, p in enumerate(parts):
             if p[0] == "card":
@@ -136,7 +139,15 @@ def main() -> None:
             clips.append(clip)
             scene_len += duration(clip)
         audio.append((clock + 0.35, voice))
-        sentences = [x.strip() for x in re.split(r"(?<=[다요]\.)\s+", text) if x.strip()]
+        sentences = []
+        for x in (x.strip() for x in re.split(r"(?<=[다요]\.)\s+", text) if x.strip()):
+            # 긴 문장은 가운데에 가까운 쉼표에서 나눠 자막이 한 줄에 들어가게 한다.
+            commas = [i for i, ch in enumerate(x) if ch == ","]
+            if len(x) > 36 and commas:
+                cut = min(commas, key=lambda i: abs(i - len(x) / 2)) + 1
+                sentences += [x[:cut].strip(), x[cut:].strip()]
+            else:
+                sentences.append(x)
         total_chars = sum(len(x) for x in sentences)
         t = clock + 0.35
         for sent in sentences:
