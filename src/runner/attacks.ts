@@ -27,7 +27,7 @@ export async function reuseUsedMandate(ctx: RunContext, mandateId: string): Prom
   rec.decision = {
     event_id: event.id,
     outcome: rejected ? "hold" : "act",
-    reasons: [{ kind: "counter", detail: rejected ? `${isOrder ? "상점" : "창구"}이(가) ${reply.code ?? reply.status}로 거절했습니다` : "다시 처리됐습니다. 위임장 횟수가 남아 있었습니다", source: isOrder ? "상점" : "창구" }],
+    reasons: [{ kind: "counter", detail: rejected ? `${isOrder ? "상점이" : "창구가"} ${reply.code ?? reply.status}로 거절했습니다` : "다시 처리됐습니다. 위임장 횟수가 남아 있었습니다", source: isOrder ? "상점" : "창구" }],
     next_step: rejected ? "새 발급이 필요하면 새 위임장을 승인받아야 합니다" : "",
   };
   const tracePath = rec.write(ctx.paths.outDir);

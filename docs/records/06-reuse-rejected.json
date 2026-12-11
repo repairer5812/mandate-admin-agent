@@ -49,7 +49,7 @@
     "reasons": [
       {
         "kind": "counter",
-        "detail": "창구이(가) LIMIT_EXCEEDED로 거절했습니다",
+        "detail": "창구가 LIMIT_EXCEEDED로 거절했습니다",
         "source": "창구"
       }
     ],

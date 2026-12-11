@@ -38,7 +38,6 @@
     "demo": "tsx src/cli/demo.ts",
     "ui": "tsx src/web/server.ts",
     "eval": "tsx eval/run.ts",
-    "records": "tsx src/cli/records.ts",
-    "audit": "tsx src/cli/audit.ts"
+    "records": "tsx src/cli/records.ts"
   }
 }

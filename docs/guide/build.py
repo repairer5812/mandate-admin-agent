@@ -17,7 +17,8 @@ REPO = "github.com/repairer5812/mandate-admin-agent"
 
 
 def frac(s: str) -> str:
-    return s.replace("/", " / ")
+    # 줄바꿈이 "3 /"와 "3" 사이에서 일어나지 않도록 붙는 빈칸을 쓴다.
+    return s.replace("/", "\u00a0/\u00a0")
 
 
 def site_rows(checks: list[dict]) -> str:
