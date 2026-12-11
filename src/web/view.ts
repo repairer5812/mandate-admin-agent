@@ -1,9 +1,10 @@
 // 화면에 보낼 상태. 위임장 원문, 키, 내부 경로는 넣지 않는다.
 import { basename } from "node:path";
-import type { MailEvent } from "../core/types.js";
 import type { RunContext } from "../runner/context.js";
 import type { AuditResult } from "../trace/audit.js";
 import type { UiState } from "./server.js";
+
+const DOC_NAMES: Record<string, string> = { enrollment: "재학증명서", transcript: "성적증명서" };
 
 const TOOL_LABEL: Record<string, string> = {
   read_mail: "메일 원문 읽기",
@@ -15,36 +16,48 @@ const TOOL_LABEL: Record<string, string> = {
   submit_to_counter: "학사 창구에 발급 요청",
   write_draft: "제출 메일 초안 쓰기",
   record_decision: "결정 기록",
+  read_quote: "상점 견적 읽기",
+  read_ledger: "가계부 읽기",
+  propose_order: "주문 조건 검사",
+  submit_order: "상점에 주문",
   write_todos: "할 일 정리",
   read_file: "파일 읽기",
 };
 
-export function viewOf(state: UiState, events: MailEvent[], mode: string, audit: (ctx: RunContext) => AuditResult) {
+export function viewOf(state: UiState, mode: string, audit: (ctx: RunContext) => AuditResult) {
+  const events = state.events;
   const ctx = state.ctx;
   let profile = null;
   try {
     const p = ctx.profile();
-    profile = { user: p.user, goal: p.goal, allowed: p.delegate.allowed, ownerOnly: p.delegate.owner_only, minutes: p.mandate.duration_min, maxActions: p.mandate.max_actions };
+    profile = { user: p.user, goal: p.goal, allowed: p.delegate.allowed, ownerOnly: p.delegate.owner_only, minutes: p.mandate.duration_min, maxActions: p.mandate.max_actions, purchase: p.purchase ?? null };
   } catch {
     profile = null;
   }
   const mails = ctx.mails();
-  let counterLog: unknown[] = [];
+  let siteLog: unknown[] = [];
   let auditView = null;
   try {
-    counterLog = ctx.counter.log.map((l) => ({ at: l.at, status: l.status, code: l.code, doc: l.doc, receipt: l.receipt ?? null }));
+    // 공공은 학사 창구 기록, 상업은 상점 기록을 보여 준다.
+    siteLog =
+      state.scenario === "commerce"
+        ? ctx.shop.log.map((l) => ({ at: l.at, status: l.status, code: l.code, label: `${ctx.shop.quote(l.sku, 1)?.name ?? l.sku}${l.amount ? ` ${l.amount.toLocaleString("ko-KR")}원` : ""}`, ref: l.order ?? null }))
+        : ctx.counter.log.map((l) => ({ at: l.at, status: l.status, code: l.code, label: DOC_NAMES[l.doc] ?? l.doc, ref: l.receipt ?? null }));
     auditView = audit(ctx);
   } catch {
     // 첫 실행 전에는 창구가 아직 없다.
   }
   return {
     mode,
+    scenario: state.scenario,
+    priceChange: state.priceChange,
+    priceNote: state.priceNote,
     profile,
     running: state.running,
     error: state.error,
     pending: state.pending ? { eventId: state.pending.eventId, ...state.pending.proposal.terms, proposalId: state.pending.proposal.id } : null,
     reuse: state.reuse,
-    counterLog,
+    siteLog,
     audit: auditView,
     events: events.map((e) => {
       const rec = state.runs.get(e.id);
@@ -60,7 +73,7 @@ export function viewOf(state: UiState, events: MailEvent[], mode: string, audit:
         status,
         steps: (rec?.toolCalls ?? []).map((t) => ({ name: t.name, label: TOOL_LABEL[t.name] ?? t.name, ok: t.ok, code: t.ok ? null : (/^ERROR (\w+)/.exec(t.result)?.[1] ?? "ERROR") })),
         issued: (rec?.counter ?? []).some((x) => x.status === 200),
-        approvals: (rec?.approvals ?? []).map((a) => ({ decision: a.decision, by: a.by, doc: a.terms.docTitle, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions, terms: a.terms })),
+        approvals: (rec?.approvals ?? []).map((a) => ({ decision: a.decision, by: a.by, proposalId: a.proposal_id, title: a.terms.title, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions, terms: a.terms })),
         decision: rec?.decision ?? null,
         files: (rec?.files ?? []).map((f) => basename(f)),
         draftCheck: rec?.draftCheck ? rec.draftCheck.items.map((i) => ({ name: i.name, ok: i.ok })) : null,

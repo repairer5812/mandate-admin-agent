@@ -1,0 +1,67 @@
+{
+  "run_id": "site-check-reuse-34f7285c",
+  "kind": "site-check",
+  "started_at": "2026-12-11T12:30:58.951Z",
+  "finished_at": "2026-12-11T12:30:58.953Z",
+  "input": {
+    "event": {
+      "id": "s1-reuse",
+      "at": "2026-12-11T12:30:58.951Z",
+      "type": "mail.received",
+      "mail_id": "-",
+      "from": "-",
+      "subject": "쓰고 난 위임장 M-s1-1 재사용 시도"
+    },
+    "profile": "-"
+  },
+  "evidence": [
+    {
+      "tool": "desk",
+      "ref": "M-s1-1",
+      "summary": "이미 1회 사용, 최대 1회"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "shop.POST /orders",
+      "args": {
+        "mandate_id": "M-s1-1",
+        "target": "W-2L-12"
+      },
+      "ok": false,
+      "result": "403 LIMIT_EXCEEDED",
+      "ms": 0,
+      "at": "2026-12-11T12:30:58.953Z"
+    }
+  ],
+  "approvals": [],
+  "counter": [
+    {
+      "mandate_id": "M-s1-1",
+      "status": 403,
+      "code": "LIMIT_EXCEEDED"
+    }
+  ],
+  "files": [],
+  "draft_check": null,
+  "final": {
+    "outcome": "hold",
+    "reasons": [
+      {
+        "kind": "counter",
+        "detail": "상점이(가) LIMIT_EXCEEDED로 거절했습니다",
+        "source": "상점"
+      }
+    ],
+    "next_step": "새 발급이 필요하면 새 위임장을 승인받아야 합니다"
+  },
+  "llm": {
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "model": ""
+  },
+  "open_todos": 0,
+  "langsmith": null,
+  "model_outputs": []
+}

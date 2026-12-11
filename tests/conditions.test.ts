@@ -273,11 +273,12 @@ describe("Codex 검토 반영: 실행 흐름", () => {
   });
 });
 
-describe("조건 9: 제출용 실행 기록 6건", () => {
-  it("여섯 건이 있고 필수 항목이 있으며 비밀값이 없다", () => {
+describe("조건 9: 제출용 실행 기록 (공공 6건, 상업 8건)", () => {
+  it("공공과 상업 기록이 모두 있고 필수 항목이 있으며 비밀값이 없다", () => {
     const dir = new URL("../docs/records/", import.meta.url);
-    const index = JSON.parse(readFileSync(new URL("index.json", dir), "utf8")) as { trace: string }[];
-    expect(index).toHaveLength(6);
+    const index = JSON.parse(readFileSync(new URL("index.json", dir), "utf8")) as { trace: string; scenario?: string }[];
+    expect(index.filter((i) => (i.scenario ?? "public") === "public").length).toBeGreaterThanOrEqual(6);
+    expect(index.filter((i) => i.scenario === "commerce").length).toBeGreaterThanOrEqual(8);
     for (const entry of index) {
       const text = readFileSync(new URL(entry.trace, dir), "utf8");
       const t = JSON.parse(text);

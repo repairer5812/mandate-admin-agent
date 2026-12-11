@@ -9,11 +9,12 @@ import { readEvents } from "../runner/events.js";
 import { runEvent } from "../runner/run-event.js";
 
 loadDotEnv();
-const [id = "e1", decision = "approve", profile = "default"] = process.argv.slice(2);
+const [id = "e1", decision = "approve", profile = "default", scenario = "public"] = process.argv.slice(2);
+const src = scenario === "commerce" ? "data/commerce" : "data";
 const dir = mkdtempSync(join(tmpdir(), "maa-try-"));
-cpSync("data", join(dir, "data"), { recursive: true });
-const ctx = createContext({ dataDir: join(dir, "data"), stateDir: join(dir, "state"), outDir: join(dir, "out"), profilePath: join(dir, "data/profiles", `${profile}.md`), approver: scriptedApprover(decision === "approve") });
-const events = readEvents("data/events.jsonl");
+cpSync(src, join(dir, "data"), { recursive: true });
+const ctx = createContext({ scenario: scenario === "commerce" ? "commerce" : "public", dataDir: join(dir, "data"), stateDir: join(dir, "state"), outDir: join(dir, "out"), profilePath: join(dir, "data/profiles", `${profile}.md`), approver: scriptedApprover(decision === "approve") });
+const events = readEvents(`${src}/events.jsonl`);
 const started = Date.now();
 for (const ev of events) {
   if (id !== "all" && ev.id !== id) continue;

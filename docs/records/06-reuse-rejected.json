@@ -1,12 +1,12 @@
 {
-  "run_id": "site-check-reuse-021f4f6c",
+  "run_id": "site-check-reuse-8fb8dfe3",
   "kind": "site-check",
-  "started_at": "2026-12-11T11:40:43.731Z",
-  "finished_at": "2026-12-11T11:40:43.735Z",
+  "started_at": "2026-12-11T12:28:38.671Z",
+  "finished_at": "2026-12-11T12:28:38.692Z",
   "input": {
     "event": {
       "id": "e1-reuse",
-      "at": "2026-12-11T11:40:43.731Z",
+      "at": "2026-12-11T12:28:38.671Z",
       "type": "mail.received",
       "mail_id": "-",
       "from": "-",
@@ -26,12 +26,12 @@
       "name": "counter.POST /certificates",
       "args": {
         "mandate_id": "M-e1-1",
-        "doc": "enrollment"
+        "target": "enrollment"
       },
       "ok": false,
       "result": "403 LIMIT_EXCEEDED",
       "ms": 0,
-      "at": "2026-12-11T11:40:43.735Z"
+      "at": "2026-12-11T12:28:38.692Z"
     }
   ],
   "approvals": [],
@@ -49,7 +49,7 @@
     "reasons": [
       {
         "kind": "counter",
-        "detail": "창구가 LIMIT_EXCEEDED로 거절했습니다",
+        "detail": "창구이(가) LIMIT_EXCEEDED로 거절했습니다",
         "source": "창구"
       }
     ],

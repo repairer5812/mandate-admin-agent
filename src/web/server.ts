@@ -12,14 +12,15 @@ import { reuseUsedMandate } from "../runner/attacks.js";
 import type { RunContext } from "../runner/context.js";
 import { readEvents } from "../runner/events.js";
 import { runEvent } from "../runner/run-event.js";
-import { modelFor, projectContext, ROOT } from "../runner/scenario.js";
+import { modelFor, projectContext, ROOT, scenarioData } from "../runner/scenario.js";
+import type { MailEvent, Scenario } from "../core/types.js";
 import { auditCounter } from "../trace/audit.js";
 import type { RunRecorder } from "../trace/recorder.js";
 import { tracePage } from "./trace-page.js";
 import { viewOf } from "./view.js";
 
 loadDotEnv(join(ROOT, ".env"));
-const { values } = parseArgs({ options: { replay: { type: "boolean", default: false }, port: { type: "string", default: process.env.PORT ?? "4280" }, profile: { type: "string", default: "default" } } });
+const { values } = parseArgs({ options: { replay: { type: "boolean", default: false }, port: { type: "string", default: process.env.PORT ?? "4280" }, profile: { type: "string", default: "default" }, scenario: { type: "string", default: "public" } } });
 const mode = values.replay ? "replay" : "live";
 
 interface Pending {
@@ -29,6 +30,11 @@ interface Pending {
 }
 
 export interface UiState {
+  scenario: Scenario;
+  events: MailEvent[];
+  /** 시험: 상업 모델에서 첫 승인 직후 상점 가격을 올린다(화면에 표시). */
+  priceChange: boolean;
+  priceNote: string | null;
   ctx: RunContext;
   runs: Map<string, RunRecorder>;
   running: string | null;
@@ -38,23 +44,37 @@ export interface UiState {
   error: string | null;
 }
 
-const events = readEvents(join(ROOT, "data/events.jsonl"));
 const approver: Approver = (req) =>
   new Promise((resolve) => {
     state.pending = { eventId: req.event.id, proposal: req.proposal, resolve };
   });
-const fresh = () => projectContext({ approver, profile: values.profile, fresh: true });
-const state: UiState = { ctx: fresh(), runs: new Map(), running: null, pending: null, reuse: null, lastApproval: new Map(), error: null };
+const eventsOf = (scenario: Scenario) => readEvents(join(scenarioData(scenario), "events.jsonl"));
+const fresh = (scenario: Scenario) => projectContext({ approver, profile: values.profile, fresh: true, scenario });
+const initial: Scenario = values.scenario === "commerce" ? "commerce" : "public";
+const state: UiState = { scenario: initial, events: eventsOf(initial), priceChange: false, priceNote: null, ctx: fresh(initial), runs: new Map(), running: null, pending: null, reuse: null, lastApproval: new Map(), error: null };
+
+function resetTo(scenario: Scenario): void {
+  state.scenario = scenario;
+  state.events = eventsOf(scenario);
+  state.ctx = fresh(scenario);
+  state.runs.clear();
+  state.pending = null;
+  state.reuse = null;
+  state.lastApproval.clear();
+  state.error = null;
+  state.priceNote = null;
+}
 
 async function processNext(): Promise<void> {
   if (state.running) return;
-  const ev = events.find((e) => !state.runs.has(e.id));
+  const ev = state.events.find((e) => !state.runs.has(e.id));
   if (!ev) return;
   state.running = ev.id;
   state.error = null;
   try {
     // 녹화본 재생에서는 거절 기록을 고를 수 없으므로 승인 기록을 쓴다. 화면에서 거절하면 그 뒤 판단은 녹화와 달라질 수 있다.
-    await runEvent(state.ctx, ev, modelFor(mode, ev.id, "approve"), {
+    const variant = state.scenario === "commerce" && state.priceChange && ev.id === "s1" ? "price-change" : undefined;
+    await runEvent(state.ctx, ev, modelFor(mode, ev.id, "approve", variant), {
       label: "ui",
       onUpdate: (rec) => state.runs.set(ev.id, rec),
     });
@@ -80,8 +100,22 @@ const asset = (file: string, type: string) => () => new Response(readFileSync(ne
 app.get("/", (c) => c.html(readFileSync(new URL("./page.html", import.meta.url), "utf8")));
 app.get("/page.css", asset("./page.css", "text/css; charset=utf-8"));
 app.get("/page.js", asset("./page.js", "text/javascript; charset=utf-8"));
+app.get("/labels.js", asset("./labels.js", "text/javascript; charset=utf-8"));
 app.get("/assets/PretendardVariable.woff2", asset("../../assets/web/PretendardVariable.woff2", "font/woff2"));
-app.get("/api/state", (c) => c.json(viewOf(state, events, mode, auditCounter)));
+app.get("/api/state", (c) => c.json(viewOf(state, mode, auditCounter)));
+app.post("/api/scenario", async (c) => {
+  if (state.running) return c.json({ ok: false, error: "처리 중에는 바꿀 수 없습니다" }, 409);
+  const body = (await c.req.json().catch(() => ({}))) as { scenario?: unknown };
+  if (body.scenario !== "public" && body.scenario !== "commerce") return c.json({ ok: false, error: "scenario는 public 또는 commerce" }, 400);
+  resetTo(body.scenario);
+  return c.json({ ok: true });
+});
+app.post("/api/test/price-change", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { on?: unknown };
+  if (typeof body.on !== "boolean") return c.json({ ok: false, error: "on은 true나 false" }, 400);
+  state.priceChange = body.on;
+  return c.json({ ok: true });
+});
 app.post("/api/next", (c) => {
   void processNext();
   return c.json({ ok: true });
@@ -95,12 +129,19 @@ app.post("/api/approve", async (c) => {
   if (body.proposalId !== p.proposal.id) return c.json({ ok: false, error: "화면의 제안과 대기 중인 제안이 다릅니다" }, 409);
   state.pending = null;
   state.lastApproval.set(p.eventId, body.approve ? "approve" : "reject");
+  // 시험 장면: 첫 주문 승인 직후 상점 가격을 1,000원 올린다. 화면의 상점 기록에 그대로 적는다.
+  const order = p.proposal.terms.order;
+  if (body.approve && state.priceChange && order && !state.priceNote) {
+    const unit = order.amount / order.qty;
+    state.ctx.shop.setPrice(order.sku, unit + 1000);
+    state.priceNote = `시험: 승인 직후 상점 가격을 ${unit.toLocaleString("ko-KR")}원에서 ${(unit + 1000).toLocaleString("ko-KR")}원으로 올렸습니다`;
+  }
   p.resolve({ approve: body.approve, by: "web", ...(body.approve ? {} : { note: "화면에서 거절" }) });
   return c.json({ ok: true });
 });
 app.post("/api/reuse", async (c) => {
   const act = [...state.runs.values()].find((r) => r.outcome === "act");
-  const mandate = act?.toolCalls.find((t) => t.name === "submit_to_counter" && t.ok)?.args.mandate_id as string | undefined;
+  const mandate = act?.toolCalls.find((t) => (t.name === "submit_to_counter" || t.name === "submit_order") && t.ok)?.args.mandate_id as string | undefined;
   if (!mandate) return c.json({ ok: false, error: "아직 쓴 위임장이 없습니다" }, 409);
   const r = await reuseUsedMandate(state.ctx, mandate);
   state.reuse = { status: r.status, code: r.code, mandate };
@@ -108,12 +149,7 @@ app.post("/api/reuse", async (c) => {
 });
 app.post("/api/reset", (c) => {
   if (state.running) return c.json({ ok: false, error: "처리 중에는 처음으로 돌릴 수 없습니다" }, 409);
-  state.ctx = fresh();
-  state.runs.clear();
-  state.pending = null;
-  state.reuse = null;
-  state.lastApproval.clear();
-  state.error = null;
+  resetTo(state.scenario);
   return c.json({ ok: true });
 });
 app.get("/trace/:id", (c) => {
