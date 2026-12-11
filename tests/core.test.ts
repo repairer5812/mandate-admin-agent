@@ -91,3 +91,28 @@ describe("제출 메일 초안 점검표 6개", () => {
     expect(r.items.find((i) => i.name === "polite")?.ok).toBe(false);
   });
 });
+
+describe("도구 인자 정리", () => {
+  it("글자 그대로 온 \\uXXXX 한글을 푼다", async () => {
+    const { unescapeArgs } = await import("../src/agent/traced.js");
+    expect(unescapeArgs({ a: "\\ucd08\\uc548", b: ["\\uc548"], c: 1 })).toEqual({ a: "초안", b: ["안"], c: 1 });
+  });
+
+  it("인사말 줄(~님, ~께)은 존댓말 검사에서 뺀다", () => {
+    const r = checkDraft(
+      { to: "scholarship@grad.hanbit.example", subject: "Re: [장학] 2026-2학기 성적우수장학금 서류 제출 안내", body: "장학팀 담당자님께\n\n12월 18일 마감 서류를 첨부해 제출합니다.\n\n김하늘 드림", attachments: ["a.pdf"] },
+      { mail: mail("m1"), attachments: ["a.pdf"], signOff: "김하늘 드림" },
+    );
+    expect(r.items.find((i) => i.name === "polite")?.ok).toBe(true);
+  });
+});
+
+describe("결정 기록 검사", () => {
+  it("깨진 이스케이프가 남은 결정은 다시 쓰게 한다", async () => {
+    const { decisionProblem } = await import("../src/core/decision.js");
+    const facts = { eventId: "e4", counterSuccesses: 0, approvalsRejected: 0, approvalsGranted: 0 };
+    const d = { event_id: "e4", outcome: "hold" as const, reasons: [{ kind: "sender" as const, detail: "믿지 않는 주소", source: "m4" }], next_step: "직접 확인해 주세\\uc" };
+    expect(decisionProblem(d, facts)).toContain("이스케이프");
+    expect(decisionProblem({ ...d, next_step: "직접 확인해 주세요" }, facts)).toBeNull();
+  });
+});

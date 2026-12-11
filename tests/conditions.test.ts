@@ -187,7 +187,7 @@ describe("조건 8: 선호 파일이 결과를 바꾼다", () => {
     const r = await runEvent(ctx, ev("e1"), scripted(actScript()));
     expect(r.approvals[0]?.terms).toMatchObject({ durationSec: 600, maxActions: 1 });
     const issued = ctx.desk.get("M-e1-1");
-    expect(issued?.claims.exp - issued?.claims.iat).toBe(600);
+    expect((issued?.claims.exp ?? 0) - (issued?.claims.iat ?? 0)).toBe(600);
   });
 });
 
