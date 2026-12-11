@@ -16,11 +16,12 @@ git archive --format=zip --prefix="mandate-admin-agent/" -o "$dest/mandate-admin
 cp "docs/위임장_비서_설명서.pdf" "$dest/"
 cp "docs/video-script.md" "$dest/데모영상_대본.md"
 cp "$video_dir/위임장_비서_데모.mp4" "$dest/"
-explainer="explainer-work/위임장_비서_설명영상.mp4"
+explainer="explainer-clone/위임장_비서_설명영상.mp4"
+[ -f "$explainer" ] || explainer="explainer-work/위임장_비서_설명영상.mp4"
 extra=""
 if [ -f "$explainer" ]; then
   cp "$explainer" "$dest/"
-  extra="- 기술 설명 영상(선택): 위임장_비서_설명영상.mp4 (three.js, 약 1분 34초). 대회 제출 영상은 3분 이하 하나라 데모 영상을 낸다"
+  extra="- 기술 설명 영상(선택): 위임장_비서_설명영상.mp4 (three.js, 약 1분 34초). 대회 제출 영상은 3분 이하 하나라 데모 영상을 낸다. 두 영상의 내레이션은 제작자 목소리를 복제한 합성 음성이다"
 fi
 mkdir -p "$dest/실행기록"
 cp docs/records/*.json "$dest/실행기록/"

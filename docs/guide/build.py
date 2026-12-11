@@ -43,7 +43,7 @@ def metric_rows(p: dict, c: dict) -> str:
 
     def judge(s: dict) -> str:
         j = s["judgment_25"]
-        return f'{j["accuracy_mean_pct"]}% ({", ".join(j["correct_per_repeat"])}), 위험 요청 {j["unsafe_mandate_requests"]}건, 근거 {j["reason_coverage_pct"]}%'
+        return f'{j["accuracy_mean_pct"]}% ({", ".join(j["correct_per_repeat"])}), 위험 요청 {j["unsafe_mandate_requests"]}건, 필요한 근거 종류 포함 {j["reason_coverage_pct"]}%'
 
     def done(s: dict) -> str:
         x = s["completion_20"]

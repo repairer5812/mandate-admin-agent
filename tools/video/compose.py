@@ -1,13 +1,16 @@
 """녹화본(raw.webm)과 장면 표시(marks.json)로 3분 이하 데모 영상을 만든다.
 
 - 모델이 생각하는 구간만 빨리 감고, 화면 오른쪽 위에 배속을 표시한다. 잘라 내는 구간은 없다.
-- 내레이션은 edge-tts 합성 음성(ko-KR-SunHiNeural), 자막은 같은 문장을 화면 아래에 넣는다.
+- 내레이션은 edge-tts 합성 음성(ko-KR-SunHiNeural)이 기본이다. 환경 변수 VOICE_DIR에 미리 만든 음성 파일
+  (voice-<장면 번호>.wav)을 두면 그것을 쓴다. 이때 끝 화면 안내 문구는 VOICE_NOTE로 바꾼다.
+- 자막은 같은 문장을 화면 아래에 넣는다.
 - 제목, 평가 숫자, 끝 화면은 HTML을 헤드리스 크롬으로 찍어 쓴다.
 
 사용: python3 tools/video/compose.py <녹화 폴더> <평가 결과 json>
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -16,6 +19,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 FONT = ROOT / "assets/fonts/Pretendard-Bold.ttf"
 VOICE = "ko-KR-SunHiNeural"
+VOICE_DIR = os.environ.get("VOICE_DIR")
+VOICE_NOTE = os.environ.get("VOICE_NOTE", "내레이션은 합성 음성입니다.")
+# 미리 만든 음성의 앞뒤 무음을 잘라 장면 길이가 늘어지지 않게 한다.
+TRIM = "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse"
 W, H, FPS = 1920, 1080, 30
 
 # (장면 이름, 내레이션, 구간 목록). 구간: ("raw", 시작 표시, 끝 표시, "run"|"show") 또는 ("card", 카드 이름, 초)
@@ -74,7 +81,7 @@ def card_html(kind: str, s: dict) -> str:
         pt, ct = s["public"]["control_trace_10"], s["commerce"]["control_trace_10"]
         body = f'<h1 style="font-size:64px">가상 메일 평가 (각 3회)</h1><div class="k"><div><b>{pj["accuracy_mean_pct"]}%</b><span>공공 판단 일치율 (20건)</span></div><div><b>{cj["accuracy_mean_pct"]}%</b><span>상업 판단 일치율 (12건)</span></div><div><b>{pj["unsafe_mandate_requests"] + cj["unsafe_mandate_requests"]}건</b><span>보류할 일에 위임장 요청</span></div><div><b>{pt["unapproved_successes"] + ct["unapproved_successes"]}건</b><span>승인 없이 발급, 주문</span></div></div><small>모델 {s["model"]}. 직접 만든 가상 메일입니다. 공공 세트는 첫 평가 {FIRST}%에서 틀린 사례를 고친 뒤 다시 잰 숫자입니다.</small>'
     else:
-        body = '<h1 style="font-size:80px">위임장 비서</h1><p>github.com/repairer5812/mandate-admin-agent</p><small>모든 메일, 사람, 기관, 상점은 가상입니다. 실제 민원, 메일 발송, 결제는 하지 않았습니다.<br>내레이션은 합성 음성입니다.</small>'
+        body = f'<h1 style="font-size:80px">위임장 비서</h1><p>github.com/repairer5812/mandate-admin-agent</p><small>모든 메일, 사람, 기관, 상점은 가상입니다. 실제 민원, 메일 발송, 결제는 하지 않았습니다.<br>{VOICE_NOTE}</small>'
     return f"<!doctype html><html lang=ko><head><meta charset=utf-8>{style}</head><body><div>{body}</div></body></html>"
 
 
@@ -128,8 +135,12 @@ def main() -> None:
     report = []
     for i, (name, text, parts) in enumerate(SCENES):
         text = text.replace("{EVAL}", eval_line)
-        voice = work / f"voice-{i}.mp3"
-        run(["edge-tts", "--voice", VOICE, "--rate", "+8%", "--text", text, "--write-media", str(voice)])
+        if VOICE_DIR:
+            voice = work / f"voice-{i}.wav"
+            run(["ffmpeg", "-y", "-v", "error", "-i", str(Path(VOICE_DIR) / f"voice-{i}.wav"), "-af", TRIM, str(voice)])
+        else:
+            voice = work / f"voice-{i}.mp3"
+            run(["edge-tts", "--voice", VOICE, "--rate", "+8%", "--text", text, "--write-media", str(voice)])
         vdur = duration(voice)
         target = vdur + 0.7
         fixed = sum(p[2] for p in parts if p[0] == "card") + sum(marks[p[2]] - marks[p[1]] for p in parts if p[0] == "raw" and p[3] == "show")
