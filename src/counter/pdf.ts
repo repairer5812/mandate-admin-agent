@@ -15,6 +15,9 @@ function loadFonts() {
   return fonts;
 }
 
+/** 이 글꼴의 하이픈(U+002D)은 PDF에서 뒤에 빈칸이 생겨 같은 모양의 U+2010으로 그린다. */
+const hy = (s: string) => s.replaceAll("-", "\u2010");
+
 function kstDate(d: Date): string {
   const k = new Date(d.getTime() + 9 * 3600_000);
   return `${k.getUTCFullYear()}년 ${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일`;
@@ -29,8 +32,9 @@ export async function certificatePdf(input: {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const f = loadFonts();
-  const regular = await pdf.embedFont(f.regular, { subset: true });
-  const bold = await pdf.embedFont(f.bold, { subset: true });
+  // 부분 글꼴(subset)은 Pretendard 한글이 뷰어에서 빠져 보여 전체 글꼴을 넣는다(2026-12-11 verifier 확인).
+  const regular = await pdf.embedFont(f.regular, { subset: false });
+  const bold = await pdf.embedFont(f.bold, { subset: false });
   const page = pdf.addPage([595, 842]);
   const ink = rgb(0.12, 0.12, 0.14);
   const muted = rgb(0.4, 0.4, 0.44);
@@ -49,7 +53,7 @@ export async function certificatePdf(input: {
   let y = 640;
   for (const [k, v] of rows) {
     page.drawText(k, { x: 60, y, size: 13, font: regular, color: muted });
-    page.drawText(v, { x: 170, y, size: 13, font: bold, color: ink });
+    page.drawText(hy(v), { x: 170, y, size: 13, font: bold, color: ink });
     y -= 32;
   }
   page.drawText("위 사실을 증명합니다.", { x: 60, y: y - 30, size: 14, font: regular, color: ink });

@@ -285,7 +285,10 @@ $("events").addEventListener("click", (ev) => {
   selected = b.dataset.id;
   follow = false;
   force = true;
-  tick();
+  tick().then(() => {
+    // 휴대폰에서는 메일함이 아래에 있으므로 고른 메일의 내용으로 올라간다.
+    if (window.matchMedia("(max-width: 860px)").matches) $("flow").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 });
 $("flow").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-approve]");

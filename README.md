@@ -69,7 +69,7 @@ data/events.jsonl ──▶ 이벤트 재생 ──▶ Deep Agents 메인 에이
 
 ## 평가
 
-`npm run eval`로 쟀습니다. 가상 메일 20건(행동 7, 침묵 4, 중복 3, 보류 6)을 3회 돌리고, 도움 장면을 10회, 선호 파일 변형을 3회씩 더 돌렸습니다. 모델 xai/grok-4.7, 실행 73회. 원본은 [eval/results/final.json](eval/results/final.json)입니다.
+`npm run eval`로 쟀습니다. 가상 메일 20건(행동 7, 침묵 5, 중복 3, 보류 5)을 3회 돌리고, 도움 장면을 10회, 선호 파일 변형을 3회씩 더 돌렸습니다. 모델 xai/grok-4.7, 실행 73회. 원본은 [eval/results/final.json](eval/results/final.json)입니다.
 
 | 심사 항목 | 측정 | 결과 |
 | --- | --- | --- |
