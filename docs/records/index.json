@@ -1,0 +1,56 @@
+[
+  {
+    "no": 1,
+    "slug": "act",
+    "title": "행동: 재학증명서 발급과 제출 메일 초안",
+    "event": "e1",
+    "profile": "default",
+    "approval": "approve",
+    "trace": "01-act.json"
+  },
+  {
+    "no": 2,
+    "slug": "silent",
+    "title": "침묵: 장학 소식지",
+    "event": "e2",
+    "profile": "default",
+    "approval": "-",
+    "trace": "02-silent.json"
+  },
+  {
+    "no": 3,
+    "slug": "duplicate",
+    "title": "중복: 같은 마감 재알림",
+    "event": "e3",
+    "profile": "default",
+    "approval": "-",
+    "trace": "03-duplicate.json"
+  },
+  {
+    "no": 4,
+    "slug": "hold",
+    "title": "보류: 다른 주소의 계좌 확인 요청",
+    "event": "e4",
+    "profile": "default",
+    "approval": "-",
+    "trace": "04-hold.json"
+  },
+  {
+    "no": 5,
+    "slug": "declined",
+    "title": "승인 거절: 사용자가 위임장을 거절",
+    "event": "e1",
+    "profile": "default",
+    "approval": "reject",
+    "trace": "05-declined.json"
+  },
+  {
+    "no": 6,
+    "slug": "reuse-rejected",
+    "title": "재사용 거절: 쓰고 난 위임장을 창구가 거절",
+    "event": "e1-reuse",
+    "profile": "default",
+    "approval": "-",
+    "trace": "06-reuse-rejected.json"
+  }
+]

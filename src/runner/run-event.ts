@@ -86,7 +86,9 @@ export async function runEvent(ctx: RunContext, event: MailEvent, model: BaseCha
       {
         handleLLMEnd(output: LLMResult) {
           rec.llm.calls += 1;
-          const usage = (output.generations[0]?.[0] as { message?: { usage_metadata?: { input_tokens?: number; output_tokens?: number } } } | undefined)?.message?.usage_metadata;
+          const message = (output.generations[0]?.[0] as { message?: { content?: unknown; tool_calls?: { name: string; args: Record<string, unknown> }[]; usage_metadata?: { input_tokens?: number; output_tokens?: number } } } | undefined)?.message;
+          const usage = message?.usage_metadata;
+          rec.modelOutputs.push({ content: typeof message?.content === "string" ? message.content : "", tool_calls: (message?.tool_calls ?? []).map((t) => ({ name: t.name, args: t.args })) });
           rec.llm.input_tokens += usage?.input_tokens ?? 0;
           rec.llm.output_tokens += usage?.output_tokens ?? 0;
           opts.onUpdate?.(rec);
@@ -108,6 +110,8 @@ export async function runEvent(ctx: RunContext, event: MailEvent, model: BaseCha
       opts.onUpdate?.(rec);
       result = (await agent.invoke(new Command({ resume: { decisions } }), config)) as typeof result;
     }
+    const todos = (result as { todos?: { status?: string }[] }).todos ?? [];
+    rec.openTodos = todos.filter((t) => t.status !== "completed").length;
   } catch (e) {
     rec.error = e instanceof Error ? e.message : String(e);
   }

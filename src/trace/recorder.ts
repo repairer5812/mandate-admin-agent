@@ -41,6 +41,9 @@ export class RunRecorder {
   decision?: Decision;
   llm = { calls: 0, input_tokens: 0, output_tokens: 0, model: "" };
   langsmith?: { project: string; run_id: string; url?: string };
+  /** 모델이 낸 답(글과 도구 호출) 순서대로. 키 없이 다시 보기(replay)에 쓴다. */
+  modelOutputs: { content: string; tool_calls: { name: string; args: Record<string, unknown> }[] }[] = [];
+  openTodos = 0;
   error?: string;
 
   constructor(
@@ -75,7 +78,9 @@ export class RunRecorder {
         ...(this.error ? { error: this.error } : {}),
       },
       llm: this.llm,
+      open_todos: this.openTodos,
       langsmith: this.langsmith ?? null,
+      model_outputs: this.modelOutputs,
     };
   }
 
