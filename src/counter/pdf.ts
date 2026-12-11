@@ -1,27 +1,7 @@
 // 모의 증명서 PDF. 모든 쪽에 "모의 문서"를 크게 찍어 실제 서류로 쓸 수 없게 한다.
-import { readFileSync } from "node:fs";
-import fontkit from "@pdf-lib/fontkit";
 import { degrees, PDFDocument, rgb } from "pdf-lib";
 import { DOCS, type DocType } from "../core/types.js";
-
-const fontDir = new URL("../../assets/fonts/", import.meta.url);
-let fonts: { regular: Uint8Array; bold: Uint8Array } | undefined;
-
-function loadFonts() {
-  fonts ??= {
-    regular: readFileSync(new URL("Pretendard-Regular.ttf", fontDir)),
-    bold: readFileSync(new URL("Pretendard-Bold.ttf", fontDir)),
-  };
-  return fonts;
-}
-
-/** 이 글꼴의 하이픈(U+002D)은 PDF에서 뒤에 빈칸이 생겨 같은 모양의 U+2010으로 그린다. */
-const hy = (s: string) => s.replaceAll("-", "\u2010");
-
-function kstDate(d: Date): string {
-  const k = new Date(d.getTime() + 9 * 3600_000);
-  return `${k.getUTCFullYear()}년 ${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일`;
-}
+import { embedPretendard, hy, kstDate } from "../pdf/fonts.js";
 
 export async function certificatePdf(input: {
   doc: DocType;
@@ -30,11 +10,7 @@ export async function certificatePdf(input: {
   student: { name: string; studentNo: string; program: string };
 }): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  pdf.registerFontkit(fontkit);
-  const f = loadFonts();
-  // 부분 글꼴(subset)은 Pretendard 한글이 뷰어에서 빠져 보여 전체 글꼴을 넣는다(2026-12-11 verifier 확인).
-  const regular = await pdf.embedFont(f.regular, { subset: false });
-  const bold = await pdf.embedFont(f.bold, { subset: false });
+  const { regular, bold } = await embedPretendard(pdf);
   const page = pdf.addPage([595, 842]);
   const ink = rgb(0.12, 0.12, 0.14);
   const muted = rgb(0.4, 0.4, 0.44);

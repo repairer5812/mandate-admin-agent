@@ -89,5 +89,5 @@ export function readTools(run: RunState) {
     },
   );
 
-  return [readMail, readCalendar, readProfile, readHistory];
+  return ctx.scenario === "public" ? [readMail, readCalendar, readProfile, readHistory] : [readMail, readProfile, readHistory];
 }

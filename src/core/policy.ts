@@ -9,6 +9,7 @@ const DOC_WORDS: Record<DocType, RegExp> = {
 };
 
 export const COUNTER_AUDIENCE = "https://registrar.hanbit.example";
+export const CERTIFICATE_TASK = "certificate.issue";
 
 export type ProposalCode = "UNKNOWN_DOC" | "OWNER_ONLY" | "NOT_DELEGABLE" | "SENDER_UNTRUSTED" | "BAD_DEADLINE" | "DEADLINE_PASSED" | "DEADLINE_NOT_IN_MAIL" | "DOC_NOT_REQUESTED" | "DUPLICATE";
 
@@ -64,6 +65,10 @@ export function checkProposal(input: ProposalInput): ProposalCheck {
   return {
     ok: true,
     terms: {
+      kind: "certificate",
+      title: `${DOCS[doc]} 1부 발급`,
+      siteLabel: "모의 학사 창구",
+      task: { type: CERTIFICATE_TASK, resource: doc },
       doc,
       docTitle: DOCS[doc],
       audience: COUNTER_AUDIENCE,

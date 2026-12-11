@@ -3,7 +3,6 @@
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decodeMandateUnverified, issueMandate } from "@task-mandate/core";
-import { TASK_TYPE } from "../counter/app.js";
 import type { MandateTerms } from "../core/types.js";
 import { type Principal, newAgentKey } from "./keys.js";
 
@@ -83,7 +82,7 @@ export class MandateDesk {
       principalKey: this.principal.priv,
       agentPublicKey: agent.pub,
       audience: p.terms.audience,
-      task: { type: TASK_TYPE, resource: p.terms.doc },
+      task: { type: p.terms.task.type, resource: p.terms.task.resource, ...(p.terms.task.params ? { params: { ...p.terms.task.params } } : {}) },
       limits: { maxActions: p.terms.maxActions },
       taskId: `T-${p.id}`,
       taskEnd: new Date(now.getTime() + p.terms.durationSec * 1000),

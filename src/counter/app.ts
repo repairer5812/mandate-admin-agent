@@ -2,12 +2,12 @@
 import { decodeMandateUnverified, memoryStore } from "@task-mandate/core";
 import { type MandateEnv, taskMandate } from "@task-mandate/hono";
 import { Hono } from "hono";
-import { COUNTER_AUDIENCE } from "../core/policy.js";
+import { CERTIFICATE_TASK, COUNTER_AUDIENCE } from "../core/policy.js";
 import { DOCS, type DocType } from "../core/types.js";
 import { certificatePdf } from "./pdf.js";
 
 export const COUNTER_ORIGIN = COUNTER_AUDIENCE;
-export const TASK_TYPE = "certificate.issue";
+export const TASK_TYPE = CERTIFICATE_TASK;
 
 export interface Student {
   iss: string;

@@ -13,7 +13,9 @@ export function auditCounter(ctx: RunContext): AuditResult {
   const unapproved: AuditResult["unapproved"] = [];
   let successes = 0;
   let rejections = 0;
-  for (const entry of ctx.counter.log) {
+  // 학사 창구와 상점 기록을 함께 본다. 둘 다 위임장 번호(jti)를 남긴다.
+  const entries = [...ctx.counter.log, ...ctx.shop.log];
+  for (const entry of entries) {
     if (entry.status !== 200) {
       rejections += 1;
       continue;

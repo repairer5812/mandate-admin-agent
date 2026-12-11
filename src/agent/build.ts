@@ -3,9 +3,11 @@ import type { BaseChatModel } from "@langchain/core/language_models/chat_models"
 import { MemorySaver } from "@langchain/langgraph";
 import { createDeepAgent, registerHarnessProfile } from "deepagents";
 import { todoListMiddleware } from "langchain";
-import { actionTools } from "./action-tools.js";
-import { SYSTEM_PROMPT } from "./prompt.js";
+import { publicTools } from "./action-tools.js";
+import { commonTools } from "./common-tools.js";
+import { COMMERCE_PROMPT, SYSTEM_PROMPT } from "./prompt.js";
 import { readTools } from "./read-tools.js";
+import { shopTools } from "./shop-tools.js";
 import type { RunState } from "./traced.js";
 
 const registered = new Set<string>();
@@ -27,11 +29,15 @@ function harnessFor(model: BaseChatModel): void {
 
 export function buildAgent(run: RunState, model: BaseChatModel) {
   harnessFor(model);
+  // 공공 모델과 상업 모델은 같은 에이전트 구조에 도구와 지시문만 다르다.
+  const commerce = run.ctx.scenario === "commerce";
+  const shop = commerce ? shopTools(run) : undefined;
+  const tools = commerce && shop ? [...readTools(run), ...shop.reads, ...shop.actions, ...commonTools(run)] : [...readTools(run), ...publicTools(run), ...commonTools(run)];
   return createDeepAgent({
     model,
-    name: "mandate-admin-agent",
-    systemPrompt: SYSTEM_PROMPT,
-    tools: [...readTools(run), ...actionTools(run)],
+    name: commerce ? "mandate-shopping-agent" : "mandate-admin-agent",
+    systemPrompt: commerce ? COMMERCE_PROMPT : SYSTEM_PROMPT,
+    tools,
     subagents: [],
     middleware: [todoListMiddleware()],
     interruptOn: { issue_mandate: { allowedDecisions: ["approve", "reject"] } },
