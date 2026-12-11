@@ -22,6 +22,7 @@ export interface CounterLogEntry {
   code: string | null;
   doc: string;
   receipt?: string;
+  digest?: string;
   mandate_id?: string;
   principal?: string;
 }
@@ -80,6 +81,7 @@ export function createCounter(opts: { trustedIssuers: string[]; students?: Stude
       code,
       doc: c.req.param("doc"),
       receipt: c.res.headers.get("x-receipt") ?? undefined,
+      digest: c.res.headers.get("x-digest") ?? undefined,
       mandate_id: allowed?.mandateId ?? mandateIdOf(c.req.header("agent-mandate")),
       principal: allowed?.principal,
     });
@@ -91,7 +93,8 @@ export function createCounter(opts: { trustedIssuers: string[]; students?: Stude
       const student = opts.students?.find((s) => s.iss === allowed.principal) ?? { name: "등록 학생", studentNo: "-", program: "-" };
       const receipt = receiptNo();
       const pdf = await certificatePdf({ doc, receipt, issuedAt: now(), student });
-      return new Response(new Uint8Array(pdf), { status: 200, headers: { "content-type": "application/pdf", "x-receipt": receipt, "x-doc": doc } });
+      const digest = Buffer.from(await crypto.subtle.digest("SHA-256", new Uint8Array(pdf))).toString("hex");
+      return new Response(new Uint8Array(pdf), { status: 200, headers: { "content-type": "application/pdf", "x-receipt": receipt, "x-doc": doc, "x-digest": digest } });
     });
   }
   // 등록되지 않은 서류 경로도 위임장 검사를 먼저 거친다. 범위 밖이면 TASK_NOT_ALLOWED가 나온다.

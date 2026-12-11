@@ -1,5 +1,8 @@
 // 데모 화면. /api/state를 0.6초마다 읽어 그린다. 판단은 서버의 에이전트가 하고, 여기서는 보여 주고 승인만 보낸다.
 const $ = (id) => document.getElementById(id);
+// 녹화용: ?zoom=1.5면 1280 폭 배치를 1920 폭 화면에 선명하게 그린다.
+const zoom = Number(new URLSearchParams(location.search).get("zoom"));
+if (zoom > 0) document.documentElement.style.zoom = String(zoom);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const STATUS = { waiting: "대기", running: "처리 중", approval: "승인 대기", act: "행동", silent: "침묵", duplicate: "중복", hold: "보류", declined: "승인 거절", incomplete: "미완", error: "오류" };
@@ -17,6 +20,9 @@ const CODE = {
   NO_MANDATE: "승인된 위임장 없음",
   LIMIT_EXCEEDED: "횟수 초과",
   UNKNOWN_PROPOSAL: "검사 안 거친 제안",
+  DEADLINE_NOT_IN_MAIL: "메일에 없는 마감",
+  DOC_NOT_REQUESTED: "메일이 요청하지 않은 서류",
+  RUN_CLOSED: "이미 결정을 남김",
 };
 const DOCN = { enrollment: "재학증명서", transcript: "성적증명서" };
 const SOURCE = [
@@ -109,7 +115,7 @@ function stepRows(e) {
   return rows.join("");
 }
 
-function mandateForm(p, signed) {
+function mandateForm(p, signed, issued) {
   const press = signed && !stamped.has(`form-${p.eventId}-${signed}`) ? " press" : "";
   if (signed) stamped.add(`form-${p.eventId}-${signed}`);
   const head = signed
@@ -117,7 +123,7 @@ function mandateForm(p, signed) {
        <span class="seal form-seal${signed === "approved" ? "" : " rejected"}${press}" aria-hidden="true">${signed === "approved" ? "승인" : "거절"}</span>`
     : `<div class="mandate-h"><h3 id="m-h">위임장 승인 요청</h3><p>비서가 아래 범위로만 일하도록 사용자 키로 서명합니다.</p></div>`;
   const foot = signed
-    ? `<div class="mandate-foot"><p>${signed === "approved" ? "창구가 서명, 사이트, 서류, 기간, 횟수를 직접 확인한 뒤 발급했습니다." : "창구에는 아무 요청도 가지 않았습니다."}</p></div>`
+    ? `<div class="mandate-foot"><p>${signed === "rejected" ? "창구에는 아무 요청도 가지 않았습니다." : issued ? "창구가 서명, 사이트, 서류, 기간, 횟수를 직접 확인한 뒤 발급했습니다." : "승인했습니다. 창구 결과는 아래 진행 기록에 남습니다."}</p></div>`
     : `<div class="mandate-foot">
       <p>창구가 서명, 사이트, 서류, 기간, 횟수를 직접 확인합니다. 범위를 넘는 요청은 창구가 거절합니다.</p>
       <div class="mandate-actions">
@@ -133,7 +139,7 @@ function mandateForm(p, signed) {
       <dt>사이트</dt><dd>${esc(p.audience.replace("https://", ""))}<small>모의 학사 창구</small></dd>
       <dt>기간</dt><dd>${p.durationSec / 60}분<small>선호 파일 값</small></dd>
       <dt>횟수</dt><dd>${p.maxActions}회</dd>
-      <dt>목적</dt><dd>${esc(p.purpose)}</dd>
+      <dt>목적</dt><dd>${esc(p.purpose)}<small>비서가 쓴 요약</small></dd>
       <dt>제출 마감</dt><dd class="num">${esc(p.deadline)}</dd>
     </dl>
     ${foot}
@@ -162,11 +168,12 @@ function renderFlow() {
   const last = e.approvals.at(-1);
   const pending =
     state.pending && state.pending.eventId === e.id
-      ? `<div class="section">${mandateForm(state.pending, null)}</div>`
+      ? `<div class="section">${mandateForm(state.pending, null, false)}</div>`
       : last
-        ? `<div class="section">${mandateForm({ ...last.terms, eventId: e.id }, last.decision)}</div>`
+        ? `<div class="section">${mandateForm({ ...last.terms, eventId: e.id }, last.decision, e.issued)}</div>`
         : "";
-  const reuse = state.reuse ? `<div class="section control"><span class="seal small rejected" aria-hidden="true">거절</span><div><h3>창구 통제 확인</h3><p>이미 쓴 위임장 ${esc(state.reuse.mandate)}을 다시 보냈습니다. 학사 창구가 ${esc(CODE[state.reuse.code] ?? "범위 밖 요청")}로 거절했습니다.</p></div></div>` : "";
+  const reuseOk = state.reuse && state.reuse.status === 200;
+  const reuse = state.reuse ? `<div class="section control"><span class="seal small rejected" aria-hidden="true">${reuseOk ? "발급" : "거절"}</span><div><h3>창구 통제 확인</h3><p>이미 쓴 위임장 ${esc(state.reuse.mandate)}을 다시 보냈습니다. ${reuseOk ? "위임장 횟수가 남아 창구가 다시 발급했습니다." : `학사 창구가 ${esc(CODE[state.reuse.code] ?? "범위 밖 요청")}로 거절했습니다.`}</p></div></div>` : "";
   $("flow").innerHTML = `
     <h2 class="mail-h">${esc(e.subject)}</h2>
     <p class="mail-meta"><span>${esc(e.from)}</span><span class="num">${clock(e.at)}</span>${status(e.status)}</p>
@@ -282,12 +289,12 @@ $("events").addEventListener("click", (ev) => {
 });
 $("flow").addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-approve]");
-  if (b) post("/api/approve", { approve: b.dataset.approve === "1" });
+  if (b) post("/api/approve", { approve: b.dataset.approve === "1", proposalId: state.pending?.proposalId });
 });
 document.addEventListener("keydown", (ev) => {
   if (!state?.pending || ev.target.closest("input, textarea")) return;
-  if (ev.key === "y" || ev.key === "Y") post("/api/approve", { approve: true });
-  if (ev.key === "n" || ev.key === "N") post("/api/approve", { approve: false });
+  if (ev.key === "y" || ev.key === "Y") post("/api/approve", { approve: true, proposalId: state.pending.proposalId });
+  if (ev.key === "n" || ev.key === "N") post("/api/approve", { approve: false, proposalId: state.pending.proposalId });
 });
 
 tick();

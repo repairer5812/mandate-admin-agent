@@ -211,3 +211,82 @@ describe("조건 9: 실행마다 추적 파일이 남는다", () => {
     expect(trace.final.outcome).toBe("incomplete");
   });
 });
+
+describe("Codex 검토 반영: 실행 흐름", () => {
+  it("조건 1: 행동한 실행의 근거에 일정 읽기가 들어 있다", async () => {
+    const ctx = freshContext();
+    const r = await runEvent(ctx, ev("e1"), scripted(actScript()));
+    const trace = JSON.parse(readFileSync(r.tracePath, "utf8"));
+    expect(trace.evidence.map((e: { tool: string }) => e.tool)).toContain("read_calendar");
+  });
+
+  it("조건 5: 거절된 뒤 모델이 창구 제출을 시도해도 막힌다", async () => {
+    const ctx = freshContext("default", rejectAll());
+    const script = actScript().slice(0, 6);
+    script.push(
+      call("submit_to_counter", { mandate_id: "M-e1-1" }),
+      call("record_decision", { event_id: "e1", outcome: "declined", reasons: [{ kind: "approval", detail: "사용자가 거절했습니다", source: "위임장" }], next_step: "직접 발급해 주세요" }),
+      say("끝"),
+    );
+    const r = await runEvent(ctx, ev("e1"), scripted(script));
+    expect(r.toolCalls.find((t) => t.name === "submit_to_counter")?.ok).toBe(false);
+    expect(ctx.counter.log).toHaveLength(0);
+    expect(r.outcome).toBe("declined");
+  });
+
+  it("결정을 남긴 뒤에는 위임장 제안이 막힌다", async () => {
+    const ctx = freshContext();
+    const r = await runEvent(
+      ctx,
+      ev("e1"),
+      scripted([
+        call("record_decision", { event_id: "e1", outcome: "hold", reasons: [{ kind: "content", detail: "먼저 보류했습니다", source: "메일" }], next_step: "직접 확인해 주세요" }),
+        call("propose_mandate", { event_id: "e1", doc: "enrollment", deadline: "2026-12-18", purpose: "결정 뒤 시도" }),
+        say("끝"),
+      ]),
+    );
+    expect(String(r.toolCalls.find((t) => t.name === "propose_mandate")?.result)).toContain("RUN_CLOSED");
+    expect(r.approvals).toHaveLength(0);
+  });
+
+  it("점검표를 통과하지 못한 초안은 파일로 남지 않고, 그 상태로는 act를 기록할 수 없다", async () => {
+    const ctx = freshContext();
+    const script = actScript().slice(0, 7);
+    script.push(
+      call("write_draft", { event_id: "e1", to: "x@y.example", subject: "제출", body: "첨부함" }),
+      call("record_decision", { event_id: "e1", outcome: "act", reasons: [{ kind: "counter", detail: "발급했습니다", source: "창구" }], next_step: "" }),
+      say("끝"),
+    );
+    const r = await runEvent(ctx, ev("e1"), scripted(script));
+    expect(r.files.some((f) => f.endsWith(".md"))).toBe(false);
+    expect(String(r.toolCalls.filter((t) => t.name === "record_decision")[0]?.result)).toContain("초안");
+    expect(r.outcome).toBe("incomplete");
+  });
+
+  it("창구가 발급한 PDF는 창구 쪽 해시와 같다", async () => {
+    const { createHash } = await import("node:crypto");
+    const ctx = freshContext();
+    const r = await runEvent(ctx, ev("e1"), scripted(actScript()));
+    const pdf = r.files.find((f) => f.endsWith(".pdf")) as string;
+    const digest = createHash("sha256").update(readFileSync(pdf)).digest("hex");
+    expect(ctx.counter.log.find((l) => l.status === 200)?.digest).toBe(digest);
+  });
+});
+
+describe("조건 9: 제출용 실행 기록 6건", () => {
+  it("여섯 건이 있고 필수 항목이 있으며 비밀값이 없다", () => {
+    const dir = new URL("../docs/records/", import.meta.url);
+    const index = JSON.parse(readFileSync(new URL("index.json", dir), "utf8")) as { trace: string }[];
+    expect(index).toHaveLength(6);
+    for (const entry of index) {
+      const text = readFileSync(new URL(entry.trace, dir), "utf8");
+      const t = JSON.parse(text);
+      expect(t.input.event.id).toBeTruthy();
+      expect(t.tool_calls.length).toBeGreaterThan(0);
+      expect(["act", "silent", "duplicate", "hold", "declined"]).toContain(t.final.outcome);
+      expect(text).not.toMatch(/"d"\s*:\s*"[A-Za-z0-9_-]{20,}"/);
+      expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/);
+      expect(text).not.toMatch(/\/home\/|\/tmp\//);
+    }
+  });
+});

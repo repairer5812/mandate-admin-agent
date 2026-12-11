@@ -6,6 +6,7 @@ export interface CounterReply {
   status: number;
   code: string | null;
   receipt?: string;
+  digest?: string;
   pdf?: Uint8Array;
 }
 
@@ -18,7 +19,7 @@ export async function sendToCounter(counter: Counter, input: { mandate: string; 
   const signed = await signRequest(req, { mandate: input.mandate, agentKey: input.agentKey });
   const res = await counter.app.fetch(signed);
   if (res.status === 200) {
-    return { status: 200, code: null, receipt: res.headers.get("x-receipt") ?? undefined, pdf: new Uint8Array(await res.arrayBuffer()) };
+    return { status: 200, code: null, receipt: res.headers.get("x-receipt") ?? undefined, digest: res.headers.get("x-digest") ?? undefined, pdf: new Uint8Array(await res.arrayBuffer()) };
   }
   let code: string | null = null;
   try {

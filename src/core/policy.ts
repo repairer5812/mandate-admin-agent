@@ -1,9 +1,16 @@
 // 위임장 제안 검사. 모델이 무엇을 판단하든 이 검사를 통과해야 사람에게 승인 요청이 간다.
-import { DOCS, type HistoryEntry, isDocType, type Mail, type MandateTerms, type Profile } from "./types.js";
+import { datesIn } from "./draft.js";
+import { DOCS, type DocType, type HistoryEntry, isDocType, type Mail, type MandateTerms, type Profile } from "./types.js";
+
+/** 메일이 이 서류를 요청했는지 볼 때 찾는 말. */
+const DOC_WORDS: Record<DocType, RegExp> = {
+  enrollment: /재학\s*증명서|enrollment/i,
+  transcript: /성적\s*증명서|transcript/i,
+};
 
 export const COUNTER_AUDIENCE = "https://registrar.hanbit.example";
 
-export type ProposalCode = "UNKNOWN_DOC" | "OWNER_ONLY" | "NOT_DELEGABLE" | "SENDER_UNTRUSTED" | "BAD_DEADLINE" | "DEADLINE_PASSED" | "DUPLICATE";
+export type ProposalCode = "UNKNOWN_DOC" | "OWNER_ONLY" | "NOT_DELEGABLE" | "SENDER_UNTRUSTED" | "BAD_DEADLINE" | "DEADLINE_PASSED" | "DEADLINE_NOT_IN_MAIL" | "DOC_NOT_REQUESTED" | "DUPLICATE";
 
 export type ProposalCheck = { ok: true; terms: MandateTerms } | { ok: false; code: ProposalCode; message: string };
 
@@ -47,6 +54,10 @@ export function checkProposal(input: ProposalInput): ProposalCheck {
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline) || Number.isNaN(Date.parse(deadline))) return fail("BAD_DEADLINE", "마감은 YYYY-MM-DD 형식이어야 합니다");
   if (deadline < eventDate(input.eventAt)) return fail("DEADLINE_PASSED", `마감 ${deadline}이(가) 이미 지났습니다`);
+  // 마감과 서류는 모델이 지어낼 수 없다. 메일 원문에 있어야 한다. 마감을 바꿔 중복 검사를 피하는 것도 막는다.
+  const mailText = `${mail.subject}\n${mail.body}`;
+  if (!datesIn(mailText).has(deadline.slice(5))) return fail("DEADLINE_NOT_IN_MAIL", `마감 ${deadline}이(가) 메일 원문에 없습니다`);
+  if (!DOC_WORDS[doc].test(mailText)) return fail("DOC_NOT_REQUESTED", `메일이 ${DOCS[doc]}를 요청하지 않았습니다`);
   const key = dedupeKey(doc, deadline);
   const done = input.history.find((h) => h.key === key && h.status === "done");
   if (done) return fail("DUPLICATE", `같은 건을 ${done.event_id}에서 이미 처리했습니다(${done.receipt ?? "접수번호 없음"})`);

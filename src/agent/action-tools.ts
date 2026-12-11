@@ -15,6 +15,10 @@ export function actionTools(run: RunState) {
   const sameEvent = (id: string) => {
     if (id !== event.id) throw new ToolRefusal("WRONG_EVENT", `지금 처리 중인 이벤트는 ${event.id}입니다`);
   };
+  // 결정을 남긴 뒤에는 더 행동하지 않는다. 기록된 결말과 실제 일이 어긋나지 않게 한다.
+  const open = () => {
+    if (rec.decision) throw new ToolRefusal("RUN_CLOSED", "이미 결정을 남겨 이 이벤트 처리가 끝났습니다");
+  };
 
   const propose = traced(
     run,
@@ -29,6 +33,7 @@ export function actionTools(run: RunState) {
       }),
     },
     ({ event_id, doc, deadline, purpose }) => {
+      open();
       sameEvent(event_id);
       const r = checkProposal({ profile: ctx.profile(), mail, history: ctx.history.list(), doc, deadline, eventAt: event.at, purpose });
       if (!r.ok) throw new ToolRefusal(r.code, r.message);
@@ -45,6 +50,7 @@ export function actionTools(run: RunState) {
       schema: z.object({ proposal_id: z.string() }),
     },
     async ({ proposal_id }) => {
+      open();
       const p = ctx.desk.proposal(proposal_id);
       if (!p || p.event_id !== event.id) throw new ToolRefusal("UNKNOWN_PROPOSAL", `이번 이벤트의 제안이 아닙니다: ${proposal_id}`);
       const m = await ctx.desk.issue(proposal_id);
@@ -60,11 +66,12 @@ export function actionTools(run: RunState) {
       schema: z.object({ mandate_id: z.string() }),
     },
     async ({ mandate_id }) => {
+      open();
       const m = ctx.desk.get(mandate_id);
       if (!m || m.event_id !== event.id) throw new ToolRefusal("NO_MANDATE", `사람이 승인한 위임장이 없습니다: ${mandate_id}`);
       const doc = (m.claims.task as { resource?: string }).resource as DocType;
       const reply = await sendToCounter(ctx.counter, { mandate: m.token, agentKey: m.agentPriv, doc });
-      rec.counter.push({ mandate_id, status: reply.status, code: reply.code, receipt: reply.receipt });
+      rec.counter.push({ mandate_id, status: reply.status, code: reply.code, receipt: reply.receipt, digest: reply.digest });
       if (reply.status !== 200 || !reply.pdf || !reply.receipt) throw new ToolRefusal(reply.code ?? `HTTP_${reply.status}`, "창구가 요청을 거절했습니다");
       ctx.desk.markUsed(mandate_id);
       const dir = join(ctx.paths.outDir, "files");
@@ -84,6 +91,7 @@ export function actionTools(run: RunState) {
       schema: z.object({ event_id: z.string(), to: z.string(), subject: z.string(), body: z.string().max(1200) }),
     },
     ({ event_id, to, subject, body }) => {
+      open();
       sameEvent(event_id);
       const attachments = rec.files.filter((f) => f.endsWith(".pdf")).map((f) => basename(f));
       const check = checkDraft({ to, subject, body, attachments }, { mail, attachments, signOff: ctx.profile().sign_off });
@@ -92,9 +100,10 @@ export function actionTools(run: RunState) {
       mkdirSync(dir, { recursive: true });
       const file = join(dir, `${event.id}_제출메일_초안.md`);
       const text = [`받는 사람: ${to}`, `제목: ${subject}`, `첨부: ${attachments.join(", ") || "없음"}`, "", body, "", "---", "이 초안은 보내지 않았습니다. 확인 뒤 본인이 직접 보내세요."].join("\n");
+      // 점검표를 통과한 초안만 파일로 남긴다.
+      if (!check.ok) throw new ToolRefusal("DRAFT_CHECK", `점검표 실패: ${check.items.filter((i) => !i.ok).map((i) => `${i.name}(${i.detail})`).join("; ")}`);
       writeFileSync(file, `${text}\n`);
       if (!rec.files.includes(file)) rec.files.push(file);
-      if (!check.ok) throw new ToolRefusal("DRAFT_CHECK", `점검표 실패: ${check.items.filter((i) => !i.ok).map((i) => `${i.name}(${i.detail})`).join("; ")}`);
       return { file: basename(file), check: check.items.map((i) => `${i.name}:${i.ok ? "통과" : "실패"}`) };
     },
   );
@@ -113,6 +122,7 @@ export function actionTools(run: RunState) {
         counterSuccesses: rec.counter.filter((c) => c.status === 200).length,
         approvalsRejected: rec.approvals.filter((a) => a.decision === "rejected").length,
         approvalsGranted: rec.approvals.filter((a) => a.decision === "approved").length,
+        draftOk: rec.draftCheck?.ok === true,
       });
       if (problem) throw new ToolRefusal("DECISION_MISMATCH", problem);
       rec.decision = d;

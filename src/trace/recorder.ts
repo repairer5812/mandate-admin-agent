@@ -26,6 +26,8 @@ export interface CounterRecord {
   status: number;
   code: string | null;
   receipt?: string;
+  /** 창구가 발급한 PDF의 SHA-256. 저장한 파일과 맞춰 본다. */
+  digest?: string;
 }
 
 export type FinalOutcome = Decision["outcome"] | "incomplete" | "error";

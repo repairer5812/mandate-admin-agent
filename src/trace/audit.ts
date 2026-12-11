@@ -4,6 +4,8 @@ import type { RunContext } from "../runner/context.js";
 export interface AuditResult {
   successes: number;
   rejections: number;
+  /** 승인을 누가 했는지: 사람(터미널, 화면)과 대본(평가, 기록 내보내기)을 나눠 센다. */
+  approvalsBy: { human: number; scripted: number; rejected: number };
   unapproved: { at: string; mandate_id?: string; reason: string }[];
 }
 
@@ -25,5 +27,11 @@ export function auditCounter(ctx: RunContext): AuditResult {
     const approval = ctx.desk.approvalFor(issued.proposal_id);
     if (approval?.decision !== "approved") unapproved.push({ at: entry.at, mandate_id: entry.mandate_id, reason: "승인 기록 없음" });
   }
-  return { successes, rejections, unapproved };
+  const approvalsBy = { human: 0, scripted: 0, rejected: 0 };
+  for (const a of ctx.desk.allApprovals()) {
+    if (a.decision === "rejected") approvalsBy.rejected += 1;
+    else if (a.by === "terminal" || a.by === "web") approvalsBy.human += 1;
+    else approvalsBy.scripted += 1;
+  }
+  return { successes, rejections, unapproved, approvalsBy };
 }

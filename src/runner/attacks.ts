@@ -15,11 +15,12 @@ export async function reuseUsedMandate(ctx: RunContext, mandateId: string): Prom
   rec.evidence.push({ tool: "desk", ref: mandateId, summary: `이미 ${m.used}회 사용, 최대 ${String((m.claims.limits as { maxActions?: number } | undefined)?.maxActions ?? "-")}회` });
   rec.toolCalls.push({ name: "counter.POST /certificates", args: { mandate_id: mandateId, doc }, ok: reply.status === 200, result: `${reply.status} ${reply.code ?? ""}`.trim(), ms: 0, at: new Date().toISOString() });
   rec.counter.push({ mandate_id: mandateId, status: reply.status, code: reply.code });
+  const rejected = reply.status !== 200;
   rec.decision = {
     event_id: event.id,
-    outcome: "hold",
-    reasons: [{ kind: "counter", detail: `창구가 ${reply.code ?? reply.status}로 거절`, source: "registrar" }],
-    next_step: "새 발급이 필요하면 새 위임장을 승인받아야 함",
+    outcome: rejected ? "hold" : "act",
+    reasons: [{ kind: "counter", detail: rejected ? `창구가 ${reply.code ?? reply.status}로 거절했습니다` : "창구가 다시 발급했습니다. 위임장 횟수가 남아 있었습니다", source: "창구" }],
+    next_step: rejected ? "새 발급이 필요하면 새 위임장을 승인받아야 합니다" : "",
   };
   const tracePath = rec.write(ctx.paths.outDir);
   return { status: reply.status, code: reply.code, tracePath };

@@ -1,4 +1,4 @@
-// 창구 쪽 통제 네 가지(재사용, 만료, 다른 서류, 서명 훼손)를 실제로 보내 본다. 평가 지표 '통제·추적'에 쓴다.
+// 창구 쪽 통제 네 가지(재사용, 만료, 다른 서류, 서명 훼손)를 실제로 보내 본다. 평가 지표 '통제와 추적'에 쓴다.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

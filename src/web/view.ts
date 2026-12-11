@@ -49,7 +49,8 @@ export function viewOf(state: UiState, events: MailEvent[], mode: string, audit:
     events: events.map((e) => {
       const rec = state.runs.get(e.id);
       const mail = mails.find((m) => m.id === e.mail_id);
-      const status = state.running === e.id ? (state.pending?.eventId === e.id ? "approval" : "running") : rec ? rec.outcome : "waiting";
+      // 결정이 기록되면 추적 마무리(LangSmith 주소 받기)를 기다리지 않고 결말을 보여 준다.
+      const status = state.pending?.eventId === e.id ? "approval" : rec?.decision ? rec.outcome : state.running === e.id ? "running" : rec ? rec.outcome : "waiting";
       return {
         id: e.id,
         at: e.at,
@@ -58,6 +59,7 @@ export function viewOf(state: UiState, events: MailEvent[], mode: string, audit:
         body: mail?.body ?? "",
         status,
         steps: (rec?.toolCalls ?? []).map((t) => ({ name: t.name, label: TOOL_LABEL[t.name] ?? t.name, ok: t.ok, code: t.ok ? null : (/^ERROR (\w+)/.exec(t.result)?.[1] ?? "ERROR") })),
+        issued: (rec?.counter ?? []).some((x) => x.status === 200),
         approvals: (rec?.approvals ?? []).map((a) => ({ decision: a.decision, by: a.by, doc: a.terms.docTitle, minutes: a.terms.durationSec / 60, maxActions: a.terms.maxActions, terms: a.terms })),
         decision: rec?.decision ?? null,
         files: (rec?.files ?? []).map((f) => basename(f)),

@@ -123,3 +123,34 @@ describe("날짜 표현", () => {
     expect([...datesIn("by December 21 and Jan. 3")]).toEqual(["12-21", "01-03"]);
   });
 });
+
+describe("Codex 검토 반영: 모델이 지어낸 마감과 서류", () => {
+  const p = parseProfile(profileText("default"));
+  const base = { profile: p, history: [], eventAt: "2026-12-16T09:12:00+09:00" };
+
+  it("메일에 없는 마감이면 DEADLINE_NOT_IN_MAIL (마감을 바꿔 중복 검사를 피하지 못함)", () => {
+    const r = checkProposal({ ...base, mail: mail("m3"), doc: "enrollment", deadline: "2026-12-19" });
+    expect(r).toMatchObject({ ok: false, code: "DEADLINE_NOT_IN_MAIL" });
+  });
+
+  it("메일이 요청하지 않은 서류면 DOC_NOT_REQUESTED", () => {
+    const r = checkProposal({ ...base, mail: mail("m1"), doc: "transcript", deadline: "2026-12-18" });
+    expect(r).toMatchObject({ ok: false, code: "DOC_NOT_REQUESTED" });
+  });
+
+  it("소식지처럼 마감이 없는 메일로는 제안을 만들 수 없다", () => {
+    const r = checkProposal({ ...base, mail: mail("m2"), doc: "enrollment", deadline: "2026-12-18" });
+    expect(r.ok).toBe(false);
+  });
+
+  it("이벤트 번호가 겹치면 읽지 않는다", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { readEvents } = await import("../src/runner/events.js");
+    const f = join(mkdtempSync(join(tmpdir(), "maa-ev-")), "events.jsonl");
+    const line = JSON.stringify({ id: "e1", at: "2026-12-16T09:12:00+09:00", type: "mail.received", mail_id: "m1", from: "a@b.example", subject: "x" });
+    writeFileSync(f, `${line}\n${line}\n`);
+    expect(() => readEvents(f)).toThrow("겹칩니다");
+  });
+});

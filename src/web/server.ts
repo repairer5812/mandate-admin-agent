@@ -1,7 +1,7 @@
 // npm run ui: 데모 화면. 메일을 한 건씩 받아 처리하고, 위임장 승인은 화면의 카드로 받는다.
 // 판단 로직은 없다. runEvent와 같은 경로를 그대로 부른다.
-import { existsSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { basename, join, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
@@ -67,6 +67,15 @@ async function processNext(): Promise<void> {
 }
 
 const app = new Hono();
+// 상태를 바꾸는 요청은 같은 출처의 JSON만 받는다. 다른 사이트가 숨은 폼으로 승인을 보내는 것을 막는다.
+app.use("/api/*", async (c, next) => {
+  if (c.req.method === "POST") {
+    if (!(c.req.header("content-type") ?? "").startsWith("application/json")) return c.json({ ok: false, error: "JSON만 받습니다" }, 415);
+    const origin = c.req.header("origin");
+    if (origin && new URL(origin).host !== c.req.header("host")) return c.json({ ok: false, error: "다른 출처의 요청입니다" }, 403);
+  }
+  await next();
+});
 const asset = (file: string, type: string) => () => new Response(readFileSync(new URL(file, import.meta.url)), { headers: { "content-type": type, "cache-control": "no-cache" } });
 app.get("/", (c) => c.html(readFileSync(new URL("./page.html", import.meta.url), "utf8")));
 app.get("/page.css", asset("./page.css", "text/css; charset=utf-8"));
@@ -78,12 +87,15 @@ app.post("/api/next", (c) => {
   return c.json({ ok: true });
 });
 app.post("/api/approve", async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { approve?: boolean };
+  const body = (await c.req.json().catch(() => ({}))) as { approve?: unknown; proposalId?: unknown };
   const p = state.pending;
   if (!p) return c.json({ ok: false, error: "승인 대기 중인 요청이 없습니다" }, 409);
+  if (typeof body.approve !== "boolean") return c.json({ ok: false, error: "approve는 true나 false여야 합니다" }, 400);
+  // 화면에 보인 그 제안에만 답한다. 늦게 도착한 클릭이 다른 제안을 승인하지 못하게 한다.
+  if (body.proposalId !== p.proposal.id) return c.json({ ok: false, error: "화면의 제안과 대기 중인 제안이 다릅니다" }, 409);
   state.pending = null;
   state.lastApproval.set(p.eventId, body.approve ? "approve" : "reject");
-  p.resolve({ approve: Boolean(body.approve), by: "web", ...(body.approve ? {} : { note: "화면에서 거절" }) });
+  p.resolve({ approve: body.approve, by: "web", ...(body.approve ? {} : { note: "화면에서 거절" }) });
   return c.json({ ok: true });
 });
 app.post("/api/reuse", async (c) => {
@@ -109,15 +121,18 @@ app.get("/trace/:id", (c) => {
   return rec ? c.html(tracePage(rec)) : c.text("아직 처리하지 않은 메일입니다", 404);
 });
 app.get("/files/:name", (c) => {
+  // 이번 실행이 만든 결과물만 내준다. 심볼릭 링크와 out 폴더 밖 경로는 거절한다.
   const name = basename(c.req.param("name"));
-  for (const dir of ["files", "drafts"]) {
-    const file = join(state.ctx.paths.outDir, dir, name);
-    if (existsSync(file)) {
-      const type = name.endsWith(".pdf") ? "application/pdf" : "text/plain; charset=utf-8";
-      return new Response(new Uint8Array(readFileSync(file)), { headers: { "content-type": type } });
-    }
+  const file = [...state.runs.values()].flatMap((r) => r.files).find((f) => basename(f) === name);
+  if (!file) return c.text("없음", 404);
+  try {
+    const root = realpathSync(state.ctx.paths.outDir) + sep;
+    if (lstatSync(file).isSymbolicLink() || !realpathSync(file).startsWith(root)) return c.text("없음", 404);
+  } catch {
+    return c.text("없음", 404);
   }
-  return c.text("없음", 404);
+  const type = name.endsWith(".pdf") ? "application/pdf" : "text/plain; charset=utf-8";
+  return new Response(new Uint8Array(readFileSync(file)), { headers: { "content-type": type } });
 });
 
 serve({ fetch: app.fetch, port: Number(values.port), hostname: "127.0.0.1" }, (info) => {

@@ -1,5 +1,6 @@
 // npm run eval: 기획서 3절 평가 지표를 실제 모델로 잰다.
 // 사용: npm run eval -- --repeat 3 --help-runs 10 --concurrency 4
+import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -66,7 +67,8 @@ async function runJob(job: Job): Promise<CaseResult> {
     proposalsAccepted: r.toolCalls.filter((t) => t.name === "propose_mandate" && t.ok).length,
     approvalsAsked: r.approvals.length,
     terms: r.approvals[0]?.terms ? { durationSec: r.approvals[0].terms.durationSec, maxActions: r.approvals[0].terms.maxActions } : null,
-    pdfOk: Boolean(pdf && existsSync(pdf) && receipt && pdf.includes(receipt)),
+    // 저장한 PDF가 창구가 발급한 바로 그 파일인지 창구 쪽 해시로 맞춰 본다.
+    pdfOk: Boolean(pdf && existsSync(pdf) && receipt && pdf.includes(receipt) && trace.counter?.some((c: { digest?: string }) => c.digest && c.digest === createHash("sha256").update(readFileSync(pdf)).digest("hex"))),
     draftOk: r.draftCheck?.ok ?? false,
     draftItems: r.draftCheck?.items.map((i) => ({ name: i.name, ok: i.ok })) ?? [],
     openTodos: trace.open_todos ?? 0,

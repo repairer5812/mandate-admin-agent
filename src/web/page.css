@@ -30,6 +30,7 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
+html[style*="zoom"] body { height: calc(100vh / 1.5); }
 body {
   margin: 0;
   background: var(--bg);
